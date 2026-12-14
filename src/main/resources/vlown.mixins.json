@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.vlown.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "FluidRendererMixin",
+    "LevelExtractorMixin",
+    "ModelBlockRendererMixin",
+    "SectionBufferBuilderMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

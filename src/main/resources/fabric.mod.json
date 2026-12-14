@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "vlown",
+  "version": "${version}",
+  "name": "Vlown",
+  "description": "Toon water foam, swaying leaves and breeze lines.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.vlown.VlownClient"] },
+  "mixins": ["vlown.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "breaks": { "sodium": "*" }
+}

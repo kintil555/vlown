@@ -1,0 +1,68 @@
+package dev.vlown;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.fabricmc.loader.api.FabricLoader;
+
+/** User settings. Fields are read by chunk builder threads, so they are volatile. */
+public final class Config {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("vlown.json");
+	private static volatile Config instance = new Config();
+
+	public volatile boolean toonWater = true;
+	public volatile boolean foam = true;
+	public volatile boolean lightBands = true;
+	public volatile int ditherSize = 2;
+	public volatile int foamWidth = 2;
+
+	public volatile boolean leafSway = true;
+	public volatile int leafStrength = 7;
+	public volatile int leafSpeed = 6;
+
+	public volatile boolean gusts = true;
+	public volatile int gustCount = 8;
+	public volatile int gustLength = 5;
+	public volatile int gustOpacity = 6;
+
+	public static Config get() {
+		return instance;
+	}
+
+	public static void load() {
+		if (!Files.exists(FILE)) {
+			return;
+		}
+		try {
+			Config read = GSON.fromJson(Files.readString(FILE), Config.class);
+			if (read != null) {
+				read.clamp();
+				instance = read;
+			}
+		} catch (IOException | JsonParseException e) {
+			System.err.println("[vlown] Could not read config, using defaults: " + e.getMessage());
+		}
+	}
+
+	public void save() {
+		try {
+			Files.writeString(FILE, GSON.toJson(this));
+		} catch (IOException e) {
+			System.err.println("[vlown] Could not save config: " + e.getMessage());
+		}
+	}
+
+	private void clamp() {
+		ditherSize = Math.clamp(ditherSize, 1, 8);
+		foamWidth = Math.clamp(foamWidth, 0, 3);
+		leafStrength = Math.clamp(leafStrength, 0, 15);
+		leafSpeed = Math.clamp(leafSpeed, 0, 15);
+		gustCount = Math.clamp(gustCount, 1, 20);
+		gustLength = Math.clamp(gustLength, 1, 10);
+		gustOpacity = Math.clamp(gustOpacity, 1, 10);
+	}
+}
