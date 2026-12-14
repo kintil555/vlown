@@ -35,3 +35,18 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
 }
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "vlown-test"
+		enableGameTests = false
+		eula = true
+	}
+}
+dependencies {
+	runtimeOnly "maven.modrinth:sodium:${project.sodium_version}"
+}
+if (project.hasProperty("noSodium")) {
+	configurations.all { if (it.name != "compileClasspath") it.exclude group: "maven.modrinth" }
+}

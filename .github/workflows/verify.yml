@@ -1,0 +1,35 @@
+name: verify
+on:
+  push:
+    branches: [verify-water]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        variant: [sodium]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: 'microsoft' }
+      - run: sudo apt-get update -q && sudo apt-get install -qy xvfb libgl1-mesa-dri mesa-vulkan-drivers
+      - name: run client test
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          FLAG=""; [ "${{ matrix.variant }}" = vanilla ] && FLAG=-PnoSodium
+          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest $FLAG 2>&1 | tee run.log
+      - name: publish result
+        run: |
+          mkdir -p /tmp/out && cp run.log /tmp/out/ && tail -n 150 run.log > /tmp/out/run-tail.log
+          find build -path '*screenshots*' -name '*.png' -exec cp {} /tmp/out/ \; || true
+          git config user.name ci && git config user.email ci@example.com
+          git fetch -q origin ci-result && git checkout -q -f ci-result || { git checkout -q --orphan ci-result && git rm -rqf .; }
+          rm -rf ${{ matrix.variant }} && mkdir -p ${{ matrix.variant }} && cp /tmp/out/* ${{ matrix.variant }}/
+          git add ${{ matrix.variant }} && git commit -qm "result ${{ matrix.variant }} ${{ github.sha }}"
+          for i in 1 2 3; do git push -q origin ci-result && break; git pull -q --rebase origin ci-result; done
