@@ -26,17 +26,33 @@ vec2 vlownWind(vec2 world, uint data) {
     return along * vec2(0.93, 0.37) + across * vec2(-0.37, 0.93);
 }
 
-// Height from the anchor for anchored kinds (1 ground, 2 hanging, 3 wall hanging sign); y is block-local.
+// How far a vertex leans, in multiples of the wind offset; y is block-local. Twin of Sway.height in Java.
+// Kinds: 1 ground plant, 2 hanging plant, 3 chain, 4 lantern or hanging sign, 5 wall hanging sign, 6 standing sign.
 float vlownHeight(uint type, float y) {
-    uint kind = (type >> 2u) & 3u;
-    float depth = float((type >> 4u) & 7u);
-    float height = kind == 1u ? depth + y : (kind == 2u ? depth + 1.0 - y : 0.875 - y);
+    uint kind = (type >> 2u) & 7u;
+    float depth = float((type >> 5u) & 3u);
+    float height = 0.0;
+    if (kind == 1u) {
+        height = depth + y;
+    } else if (kind == 2u) {
+        height = depth + 1.0 - y;
+    } else if (kind == 3u) {
+        height = 0.3 * (depth + 1.0 - y);
+    } else if (kind == 4u) {
+        height = 0.3 * depth + clamp(1.0 - y, 0.0, 0.375);
+    } else if (kind == 5u) {
+        height = clamp(0.875 - y, 0.0, 0.25);
+    } else if (kind == 6u) {
+        height = min(y, 0.5833);
+    }
     return clamp(height, 0.0, 2.5);
 }
 
 vec3 vlownSway(vec3 world, uint type, uint data, float height) {
-    vec2 wind = vlownWind(world.xz, data);
-    if (((type >> 2u) & 3u) == 0u) {
+    uint kind = (type >> 2u) & 7u;
+    // Solid objects take one wind value for the whole block, otherwise their two ends would move differently.
+    vec2 wind = vlownWind(kind >= 3u ? floor(world.xz) + 0.5 : world.xz, data);
+    if (kind == 0u) {
         // Foliage flutters in place and leans downwind.
         return vlownFlutter(world, data) * 0.7 + vec3(wind.x, 0.0, wind.y) * 0.5;
     }

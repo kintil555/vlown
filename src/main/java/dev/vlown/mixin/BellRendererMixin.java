@@ -22,7 +22,7 @@ abstract class BellRendererMixin {
 		poseStack.pushPose();
 		Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.level != null) {
-			SwayPose.apply(poseStack, state.blockPos, Sway.bell(), 0.8125F);
+			SwayPose.swing(poseStack, state.blockPos, Sway.bell(), 0.8125F);
 		}
 	}
 

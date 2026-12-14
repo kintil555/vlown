@@ -6,26 +6,44 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import org.joml.Matrix4f;
 
-/** Shears a block entity's pose the same way the chunk shader bends its block, so both move together. */
+/** Moves block entity parts together with the wind on their block. */
 public final class SwayPose {
 	private SwayPose() {
 	}
 
-	/** The pose must be at the block origin. anchorY is the block-local height that does not move. */
-	public static void apply(PoseStack pose, BlockPos pos, int flags, float anchorY) {
+	/** Moves sign text exactly like the board it is written on. The pose must be at the block origin. */
+	public static void sign(PoseStack pose, BlockPos pos, int flags) {
+		float[] wind = wind(pos, flags);
+		if (wind == null) {
+			return;
+		}
+		// A height on the board: low for hanging signs, above the post for standing ones.
+		float height = Sway.height(flags, Sway.kind(flags) == Sway.POST ? 1.0F : 0.25F);
+		pose.translate(wind[0] * height, 0.0F, wind[1] * height);
+	}
+
+	/** Swings a rigid model around a pivot above it, downwind. The pose must be at the block origin. */
+	public static void swing(PoseStack pose, BlockPos pos, int flags, float pivotY) {
+		float[] wind = wind(pos, flags);
+		if (wind == null) {
+			return;
+		}
+		float angle = (float) Math.hypot(wind[0], wind[1]);
+		if (angle < 1.0E-4F) {
+			return;
+		}
+		pose.mulPose(new Matrix4f().translate(0.5F, pivotY, 0.5F)
+				.rotate(angle, -wind[1] / angle, 0.0F, wind[0] / angle)
+				.translate(-0.5F, -pivotY, -0.5F));
+	}
+
+	private static float[] wind(BlockPos pos, int flags) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null || flags == 0) {
-			return;
+			return null;
 		}
 		// Matches GameTime in the Globals block.
 		float seconds = (level.getGameTime() % 24000L + WaterInteraction.partialTick) / 20.0F;
-		float[] wind = Sway.wind(flags, pos.getX() + 0.5, pos.getZ() + 0.5, seconds);
-		float sign = Sway.kind(flags) == Sway.GROUND ? 1.0F : -1.0F;
-		float depth = flags >> 4 & 7;
-		float x = wind[0] * sign;
-		float z = wind[1] * sign;
-		// x' = x + wind * (depth + sign * (y - anchorY))
-		pose.mulPose(new Matrix4f().m10(x).m12(z)
-				.m30(wind[0] * depth - x * anchorY).m32(wind[1] * depth - z * anchorY));
+		return Sway.wind(flags, pos.getX() + 0.5, pos.getZ() + 0.5, seconds);
 	}
 }
