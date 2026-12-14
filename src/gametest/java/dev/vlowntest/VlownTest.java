@@ -41,6 +41,8 @@ public class VlownTest implements FabricClientGameTest {
 				context.waitTick();
 			}
 			context.takeScreenshot("4_swim_fast");
+			context.waitTicks(8);
+			context.takeScreenshot("4b_after_fast");
 
 			// Slow swim.
 			context.waitTicks(40);

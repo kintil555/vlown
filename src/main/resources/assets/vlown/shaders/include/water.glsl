@@ -1,4 +1,4 @@
-// Toon water, dithered cutout shore foam and procedural swim wake. Needs minecraft:globals.glsl (VlownParams, VlownRipples).
+// Toon water, dithered cutout shore foam and simulated swim waves. Needs minecraft:globals.glsl (VlownParams, VlownRipples).
 float vlownBayer2(vec2 p) {
     p = floor(p);
     return fract(p.x * 0.5 + p.y * p.y * 0.75);
@@ -64,77 +64,48 @@ vec2 vlownDelta(vec2 a, vec2 b) {
     return d - 1024.0 * floor(d / 1024.0 + 0.5);
 }
 
-// Entry splashes and wake emitters from the Globals block.
-// x = foam density, y = water disturbance density; both 0..1 and cut out with a Bayer dither by the caller.
-// Every wake emitter is a ring wave that spreads out from where it was dropped and fades. The rings of a moving
-// swimmer add up: where they overlap along the envelope the crests stack into the arms of a V, and between the
-// arms they cancel. Nothing is attached to the swimmer, so a stopped or turning player leaves the waves alone.
-vec2 vlownSwim(vec2 p, float time) {
-    float foam = 0.0;
-    float tint = 0.0;
-    float wave = 0.0;
-    for (int i = 0; i < 64; i++) {
-        vec4 r = VlownRipples[i];
-        if (r.w <= 0.0) {
-            continue;
-        }
-        vec2 dl = vlownDelta(p, r.xy);
-        float d2 = dot(dl, dl);
-        if (i < 6) {
-            // Entry splash: a ragged burst of foam that spreads out and breaks up.
-            if (d2 > 25.0) {
-                continue;
-            }
-            float d = sqrt(d2);
-            vec2 dir = dl / max(d, 0.001);
-            float age = r.z;
-            float strength = r.w;
-            float k = 1.0 - clamp(age / (1.1 + 0.6 * strength), 0.0, 1.0);
-            float reach = 0.22 + (1.0 - exp(-age * 3.2)) * (0.7 + 0.9 * strength);
-            float rag = vlownNoise(dir * 1.8 + vec2(float(i) * 3.1, age * 0.8)) * 0.7
-                + vlownNoise(dir * 4.0 + vec2(age * 1.5, float(i))) * 0.3;
-            float edgeR = reach * (0.65 + 0.7 * rag);
-            float disk = (1.0 - smoothstep(edgeR * 0.35, edgeR, d)) * k * k;
-            float speck = vlownNoise(p * 9.0 + vec2(age * 2.5, float(i)));
-            foam = max(foam, disk * smoothstep(0.25, 0.6, speck + 0.45 * k));
-            float rim = (1.0 - smoothstep(0.0, 0.07 + 0.05 * age, abs(d - edgeR))) * smoothstep(0.5, 0.75, rag) * k;
-            foam = max(foam, rim);
-            float ringWarp = (vlownNoise(dir * 2.5 + vec2(float(i), age * 0.7)) - 0.5) * 1.2;
-            float ringH = cos(15.0 * d - age * 10.0 + ringWarp * 3.0);
-            float ringAmp = k * exp(-d * 1.4) * smoothstep(edgeR * 0.3, edgeR * 0.8, d)
-                * (1.0 - smoothstep(edgeR * 1.5, edgeR * 2.2, d)) * smoothstep(0.3, 0.55, rag);
-            foam = max(foam, ringAmp * smoothstep(0.7, 0.9, ringH));
-            tint = max(tint, ringAmp * smoothstep(0.2, 0.6, ringH) * 0.6);
-            float shake = smoothstep(0.3, 0.7, vlownNoise(p * 3.0 - vec2(age, 0.0)));
-            tint = max(tint, (1.0 - smoothstep(edgeR * 0.8, edgeR * 1.5, d)) * k * 0.45 * shake);
-        } else {
-            float age = r.z;
-            float strength = r.w;
-            // Faster swimmers leave waves that live longer.
-            float life = 1.4 + 1.6 * strength;
-            if (age > life) {
-                continue;
-            }
-            float k = 1.0 - age / life;
-            float radius = 0.28 + age * 1.0;
-            float limit = radius + 0.7;
-            if (d2 > limit * limit) {
-                continue;
-            }
-            float d = sqrt(d2);
-            float x = d - radius;
-            float env = exp(-x * x * 20.0);
-            float gate = 0.7 + 0.6 * vlownNoise(p * 3.0 + vec2(float(i) * 1.7, time * 0.2));
-            wave += strength * k * k * gate * env * cos(x * 18.0);
-            // Small foam patch where the swimmer was: the centre trail, as long as the swimmer was fast.
-            float spot = (1.0 - smoothstep(0.03, 0.2 + 0.05 * age, d)) * pow(k, 1.2) * strength;
-            foam = max(foam, spot * smoothstep(0.2, 0.5, vlownNoise(p * 8.0 + vec2(time * 0.4, float(i))) + spot * 0.5));
-        }
+// Wave field of the water, simulated on the CPU (WaterInteraction): one byte per cell, 120 x 120 cells, 8 per block.
+// The byte is the sigmoid of the wave height, so 0.5 is flat water.
+const int VLOWN_N = 120;
+const float VLOWN_RES = 8.0;
+
+float vlownGridCell(ivec2 c) {
+    if (c.x < 0 || c.y < 0 || c.x >= VLOWN_N || c.y >= VLOWN_N) {
+        return 0.5;
     }
-    // Wave height into buckets: solid foam on stacked crests, a light dither on the slopes.
-    foam = max(foam, smoothstep(1.4, 1.9, wave));
-    tint = max(tint, smoothstep(0.5, 1.1, wave) * 0.7 + smoothstep(-0.6, -1.4, wave) * 0.3);
-    return vec2(foam, tint);
+    int idx = c.y * VLOWN_N + c.x;
+    int word = idx >> 2;
+    int v = VlownGrid[word >> 2][word & 3];
+    return float((v >> (8 * (idx & 3))) & 255) * (1.0 / 255.0);
+}
+
+// Bilinear sample at a world position.
+float vlownWaveField(vec2 p) {
+    if (VlownGridInfo.z < 0.5) {
+        return 0.5;
+    }
+    vec2 q = vlownDelta(p, VlownGridInfo.xy) * VLOWN_RES - 0.5;
+    ivec2 i = ivec2(floor(q));
+    vec2 f = fract(q);
+    float a = vlownGridCell(i);
+    float b = vlownGridCell(i + ivec2(1, 0));
+    float c = vlownGridCell(i + ivec2(0, 1));
+    float d = vlownGridCell(i + ivec2(1, 1));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// The buckets of the Wakes mod: flat water stays clear, slopes are translucent grey, the crests are white.
+// x = opacity, y = 0 grey, 1 light grey, 2 white.
+vec2 vlownWakeBucket(float s) {
+    if (s < 0.05) return vec2(0.0, 0.0);
+    if (s < 0.15) return vec2(0.16, 0.0);
+    if (s < 0.20) return vec2(0.39, 0.0);
+    if (s < 0.35) return vec2(0.70, 1.0);
+    if (s < 0.52) return vec2(0.0, 0.0);
+    if (s < 0.60) return vec2(0.70, 1.0);
+    if (s < 0.70) return vec2(1.0, 2.0);
+    if (s < 0.90) return vec2(0.70, 1.0);
+    return vec2(0.39, 0.0);
 }
 
 vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 faceLocal, vec2 worldPos, vec3 light) {
@@ -183,13 +154,14 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
         color = mix(color, vec4(shoreColor, 0.95), shore);
     }
 
-    vec2 swim = vlownSwim(worldPos, time);
-    if (swim.y > 0.0) {
-        color.rgb += light * 0.16 * step(threshold2, swim.y);
-    }
-    if (swim.x > 0.0) {
-        float foam = step(threshold, swim.x);
-        color = mix(color, vec4(vec3(0.97, 0.99, 1.0) * light * 0.97, 0.96), foam);
+    // Waves from swimmers: the buckets are cut out with the Bayer pattern like the shore foam.
+    float field = vlownWaveField(worldPos);
+    if (abs(field - 0.5) > 0.004) {
+        vec2 bucket = vlownWakeBucket(field);
+        if (bucket.x > 0.0 && step(threshold, bucket.x) > 0.5) {
+            vec3 wave = bucket.y > 1.5 ? vec3(1.0) : (bucket.y > 0.5 ? vec3(0.77, 0.79, 0.82) : vec3(0.62, 0.65, 0.69));
+            color = vec4(wave * light * 0.97, 0.95);
+        }
     }
     return color;
 }
