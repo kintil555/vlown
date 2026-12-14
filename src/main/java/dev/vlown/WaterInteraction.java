@@ -156,8 +156,12 @@ public final class WaterInteraction {
 
 			double surface = surfaceHeight(level, player);
 			double depth = Double.isNaN(surface) ? 0.0 : surface - player.getY();
-			// Mobs and boats only count near the surface, so fish deep down do not make waves.
-			boolean inWater = depth > MIN_DEPTH && (isPlayer || depth < 1.5);
+			// Same rule as Wakes: in water, with the top of the hitbox above the surface. Boats float with their hull
+			// barely under it, so they have no minimum depth; players and mobs need more than wet toes.
+			boolean boat = player instanceof AbstractBoat;
+			double minDepth = boat ? -1.0 : (isPlayer ? MIN_DEPTH : 0.2);
+			boolean inWater = !Double.isNaN(surface) && player.isInWater() && player.getBoundingBox().maxY > surface
+					&& depth > minDepth;
 			if (inWater) {
 				if (speed > 0.015) {
 					s.hx += (mx / speed - s.hx) * 0.3;
@@ -170,7 +174,7 @@ public final class WaterInteraction {
 				}
 				boolean entry = !s.inWater && s.airDy < -0.05;
 				if (inWindow(x, z)) {
-					float submerged = (float) Math.clamp((depth - MIN_DEPTH) / 0.7, 0.0, 1.0);
+					float submerged = boat ? 1.6F : (float) Math.clamp((depth - minDepth) / 0.7, 0.0, 1.0);
 					if (entry) {
 						float value = (float) Math.min(60.0, SPLASH_STRENGTH * -s.airDy) * (RES / 16.0F);
 						addDisc(x, z, 0.45, value);

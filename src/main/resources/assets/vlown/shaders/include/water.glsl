@@ -99,6 +99,7 @@ float vlownWaveField(vec2 p) {
     vec2 q = vlownDelta(p, VlownGridInfo.xy) * VLOWN_RES - 0.5;
     ivec2 i = ivec2(floor(q));
     vec2 f = fract(q);
+    f = f * f * (3.0 - 2.0 * f);
     float a = vlownGridCell(i);
     float b = vlownGridCell(i + ivec2(1, 0));
     float c = vlownGridCell(i + ivec2(0, 1));
@@ -106,18 +107,27 @@ float vlownWaveField(vec2 p) {
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// The buckets of the Wakes mod: flat water stays clear, slopes are translucent grey, the crests are white.
-// x = opacity, y = 0 grey, 1 light grey, 2 white.
-vec2 vlownWakeBucket(float s) {
-    if (s < 0.05) return vec2(0.0, 0.0);
-    if (s < 0.15) return vec2(0.16, 0.0);
-    if (s < 0.20) return vec2(0.39, 0.0);
-    if (s < 0.35) return vec2(0.70, 1.0);
-    if (s < 0.52) return vec2(0.0, 0.0);
-    if (s < 0.60) return vec2(0.70, 1.0);
-    if (s < 0.70) return vec2(1.0, 2.0);
-    if (s < 0.90) return vec2(0.70, 1.0);
-    return vec2(0.39, 0.0);
+// The buckets of the Wakes mod, with soft transitions instead of hard cuts.
+float vlownWin(float s, float lo, float hi) {
+    const float E = 0.012;
+    return smoothstep(lo - E, lo + E, s) * (1.0 - smoothstep(hi - E, hi + E, s));
+}
+
+// x = opacity, y = share of the bucket's own colour (Wakes blends it with the water colour, mostly water),
+// z = how white the crest is.
+vec3 vlownWakeLook(float s) {
+    float lo = vlownWin(s, 0.05, 0.15);
+    float mid = max(vlownWin(s, 0.15, 0.20), smoothstep(0.888, 0.912, s));
+    float light = max(vlownWin(s, 0.20, 0.35), max(vlownWin(s, 0.52, 0.60), vlownWin(s, 0.70, 0.90)));
+    float white = vlownWin(s, 0.60, 0.70);
+    float a = max(max(0.157 * lo, 0.39 * mid), max(0.706 * light, white));
+    return vec3(a, max(0.3 * light, white), white);
+}
+
+// Foam is white with a bit of the water colour in it, so it reads as foam on blue water.
+vec3 vlownFoamColor(vec3 tint, vec3 light) {
+    vec3 hue = tint / max(max(tint.r, tint.g), max(tint.b, 0.001));
+    return mix(vec3(0.96, 0.985, 1.0), hue, 0.26) * light * 0.97;
 }
 
 vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 faceLocal, vec2 worldPos, vec3 light) {
@@ -182,37 +192,33 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
         density = max(density, energy * (1.0 - smoothstep(0.0, reach * 2.2, d)) * 0.9);
 
         float shore = step(threshold, density);
-        vec3 shoreColor = vec3(0.95, 0.98, 1.0) * light * 0.95;
-        color = mix(color, vec4(shoreColor, 0.95), shore);
+        color = mix(color, vec4(vlownFoamColor(tint, light), 0.95), shore);
     }
 
-    // Waves from swimmers. The slopes and crests are cut out with the Bayer pattern but only tint the water:
-    // crests lighten it, troughs darken it, so the wake stays part of the surface.
+    // Waves from swimmers, drawn like Wakes does it: translucent layers that take the colour of the water,
+    // blended smoothly without dither. Only the crest turns white, and that white keeps some blue.
     if (abs(dev) > 0.004) {
-        vec2 bucket = vlownWakeBucket(field);
-        if (bucket.x > 0.0 && step(threshold, bucket.x) > 0.5) {
-            float amt = bucket.y > 1.5 ? 0.5 : (bucket.y > 0.5 ? 0.38 : 0.22);
-            vec3 lit = min(color.rgb * 1.22 + light * 0.06, vec3(1.0));
-            vec3 shade = color.rgb * 0.8;
-            color.rgb = mix(color.rgb, dev > 0.0 ? lit : shade, amt);
+        vec3 look = vlownWakeLook(field);
+        if (look.x > 0.0) {
+            vec3 own = mix(vec3(0.77, 0.80, 0.86), vlownFoamColor(tint, light), look.z);
+            vec3 wake = mix(tint * 0.92, own, look.y);
+            color.rgb = mix(color.rgb, wake, look.x);
         }
 
-        // White foam only on the outer edge of the disturbed water (the arms of the V, the front of a splash):
-        // a crest with calm water within a few cells. The sample radius and the gate move with time, so the
-        // line breaks up and flows instead of sitting still.
+        // White line on the outer edge of the disturbed water (the arms of the V, the front of a splash):
+        // a crest with calm water within a few cells. Fixed sample pattern, so the line is stable; only the
+        // soft gate drifts with time, which makes the foam flow along the line.
         if (abs(dev) > 0.012) {
-            float r = 0.22 + 0.18 * vlownNoise(worldPos * 5.0 + vec2(time * 0.8, -time * 0.6));
             float calm = 0.0;
             for (int k = 0; k < 6; k++) {
-                float a = 1.0472 * float(k) + time * 0.4;
-                vec2 o = vec2(cos(a), sin(a)) * r;
-                calm += step(abs(vlownWaveField(worldPos + o) - 0.5), 0.012);
+                float a = 1.0472 * float(k);
+                calm += 1.0 - smoothstep(0.008, 0.02, abs(vlownWaveField(worldPos + vec2(cos(a), sin(a)) * 0.3) - 0.5));
             }
-            float edge = clamp(calm / 3.0, 0.0, 1.0) * smoothstep(0.012, 0.04, abs(dev));
-            float gate = clamp(0.35 + 0.9 * vlownNoise(worldPos * 6.0 + vec2(-time * 1.3, time * 0.8)), 0.0, 1.0);
-            if (step(threshold, edge * gate) > 0.5) {
-                color = vec4(vec3(0.97, 0.99, 1.0) * light * 0.97, 0.96);
-            }
+            float edge = smoothstep(0.5, 2.5, calm) * smoothstep(0.012, 0.04, abs(dev));
+            float gate = 0.55 + 0.45 * vlownNoise(worldPos * 5.0 + vec2(-time * 1.0, time * 0.6));
+            float foam = smoothstep(0.15, 0.5, edge * gate);
+            color.rgb = mix(color.rgb, vlownFoamColor(tint, light), foam * 0.95);
+            color.a = max(color.a, foam * 0.96);
         }
     }
     return color;
