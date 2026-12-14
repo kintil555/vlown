@@ -2,100 +2,186 @@ package dev.vlown.ui;
 
 import dev.vlown.Config;
 import dev.vlown.VlownClient;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+/** Settings panel docked to the right: a scrollable module list, and the settings of the selected module. */
 public final class VlownScreen extends Screen {
-	private static final int PANEL_WIDTH = 240;
-	private static final int PANEL_HEIGHT = 258;
-	private static final String[] TABS = {"Water", "Plants", "Wind"};
-	private static int tab;
+	private static final int PANEL_WIDTH = 320;
+	private static final int PANEL_HEIGHT = 232;
+	private static final int LIST_WIDTH = 92;
+	private static final int ROW = 22;
+	private static final int HEADER = 26;
 
+	/** A module and the widgets of its settings page. */
+	private record Module(String name, Consumer<List<IntFunction<AbstractWidget>>> page) {
+	}
+
+	private static int selected;
+	private static int listScroll;
+	private static int pageScroll;
+
+	private final List<Module> modules = new ArrayList<>();
 	private boolean meshDirty;
 	private int left;
 	private int top;
-	private int row;
+	private int panelWidth;
+	private int panelHeight;
+	private int visibleRows;
+	private int pageRows;
 
 	public VlownScreen() {
 		super(Component.literal("Vlown"));
+		Config c = Config.get();
+		modules.add(new Module("Water", page -> {
+			toggle(page, "Toon water", () -> c.toonWater, () -> c.toonWater = !c.toonWater, true);
+			slider(page, 1, 8, () -> c.ditherSize, "Dither size", v -> c.ditherSize = v, false);
+		}));
+		modules.add(new Module("Shore foam", page -> {
+			toggle(page, "Edge foam", () -> c.foam, () -> c.foam = !c.foam, true);
+			slider(page, 1, 4, () -> c.foamWidth + 1, "Width", v -> c.foamWidth = v - 1, false);
+		}));
+		modules.add(new Module("Swim waves", page ->
+				toggle(page, "Water interaction", () -> c.interaction, () -> c.interaction = !c.interaction, false)));
+		modules.add(new Module("Spray", page -> {
+			toggle(page, "Water spray", () -> c.spray, () -> c.spray = !c.spray, false);
+			slider(page, 1, 10, () -> c.sprayAmount, "Amount", v -> c.sprayAmount = v, false);
+		}));
+		modules.add(new Module("Leaves", page -> {
+			toggle(page, "Leaf sway", () -> c.leafSway, () -> c.leafSway = !c.leafSway, true);
+			swaySliders(page, c);
+		}));
+		modules.add(new Module("Plants", page -> {
+			toggle(page, "Plants and hanging", () -> c.plantSway, () -> c.plantSway = !c.plantSway, true);
+			swaySliders(page, c);
+		}));
+		modules.add(new Module("Breeze", page -> {
+			toggle(page, "Breeze lines", () -> c.gusts, () -> c.gusts = !c.gusts, false);
+			slider(page, 1, 20, () -> c.gustCount, "Amount", v -> c.gustCount = v, false);
+			slider(page, 1, 10, () -> c.gustLength, "Length", v -> c.gustLength = v, false);
+			slider(page, 1, 10, () -> c.gustOpacity, "Opacity", v -> c.gustOpacity = v, false);
+		}));
+	}
+
+	/** Strength and speed are shared by leaves, plants and hanging blocks. */
+	private void swaySliders(List<IntFunction<AbstractWidget>> page, Config c) {
+		slider(page, 0, 15, () -> c.leafStrength, "Wind strength", v -> c.leafStrength = v, true);
+		slider(page, 0, 15, () -> c.leafSpeed, "Wind speed", v -> c.leafSpeed = v, true);
 	}
 
 	@Override
 	protected void init() {
-		left = (width - PANEL_WIDTH) / 2;
-		top = (height - PANEL_HEIGHT) / 2;
-		int tabWidth = (PANEL_WIDTH - 16) / TABS.length;
-		for (int i = 0; i < TABS.length; i++) {
+		panelWidth = Math.min(PANEL_WIDTH, width - 8);
+		panelHeight = Math.min(PANEL_HEIGHT, height - 8);
+		left = width - panelWidth - 4;
+		top = (height - panelHeight) / 2;
+		visibleRows = Math.max(1, (panelHeight - HEADER - 8) / ROW);
+		// The settings page keeps one row free for the Done button.
+		pageRows = Math.max(1, visibleRows - 1);
+
+		listScroll = Math.clamp(listScroll, 0, Math.max(0, modules.size() - visibleRows));
+		for (int i = listScroll; i < Math.min(modules.size(), listScroll + visibleRows); i++) {
 			int index = i;
-			addRenderableWidget(new VButton(left + 8 + i * tabWidth, top + 22, tabWidth, 22, true,
-					() -> tab == index, () -> TABS[index], () -> {
-						tab = index;
+			addRenderableWidget(new VButton(left + 8, top + HEADER + (i - listScroll) * ROW, LIST_WIDTH, 20, true,
+					() -> selected == index, () -> modules.get(index).name(), () -> {
+						selected = index;
+						pageScroll = 0;
 						rebuildWidgets();
 					}));
 		}
 
-		row = top + 52;
-		Config c = Config.get();
-		switch (tab) {
-			case 0 -> {
-				toggle("Toon water", () -> c.toonWater, () -> c.toonWater = !c.toonWater, true);
-				toggle("Edge foam", () -> c.foam, () -> c.foam = !c.foam, true);
-				slider(1, 8, c.ditherSize, v -> "Dither size: " + v, v -> c.ditherSize = v, false);
-				slider(0, 3, c.foamWidth, v -> "Foam width: " + (v + 1), v -> c.foamWidth = v, false);
-				toggle("Water interaction", () -> c.interaction, () -> c.interaction = !c.interaction, false);
-				toggle("Water spray", () -> c.spray, () -> c.spray = !c.spray, false);
-				slider(1, 10, c.sprayAmount, v -> "Spray amount: " + v, v -> c.sprayAmount = v, false);
-			}
-			case 1 -> {
-				toggle("Leaf sway", () -> c.leafSway, () -> c.leafSway = !c.leafSway, true);
-				toggle("Plants and hanging blocks", () -> c.plantSway, () -> c.plantSway = !c.plantSway, true);
-				slider(0, 15, c.leafStrength, v -> "Strength: " + v, v -> c.leafStrength = v, true);
-				slider(0, 15, c.leafSpeed, v -> "Speed: " + v, v -> c.leafSpeed = v, true);
-			}
-			default -> {
-				toggle("Breeze lines", () -> c.gusts, () -> c.gusts = !c.gusts, false);
-				slider(1, 20, c.gustCount, v -> "Amount: " + v, v -> c.gustCount = v, false);
-				slider(1, 10, c.gustLength, v -> "Length: " + v, v -> c.gustLength = v, false);
-				slider(1, 10, c.gustOpacity, v -> "Opacity: " + v, v -> c.gustOpacity = v, false);
-			}
+		List<IntFunction<AbstractWidget>> page = page();
+		pageScroll = Math.clamp(pageScroll, 0, Math.max(0, page.size() - pageRows));
+		for (int i = pageScroll; i < Math.min(page.size(), pageScroll + pageRows); i++) {
+			addRenderableWidget(page.get(i).apply(top + HEADER + (i - pageScroll) * ROW));
 		}
-		addRenderableWidget(new VButton(left + 70, top + PANEL_HEIGHT - 24, 100, 18, false,
+
+		addRenderableWidget(new VButton(left + pageX(), top + panelHeight - 24, pageWidth(), 18, false,
 				() -> false, () -> "Done", this::onClose));
 	}
 
-	private void toggle(String name, BooleanSupplier value, Runnable flip, boolean mesh) {
-		addRenderableWidget(new VButton(left + 16, row, PANEL_WIDTH - 32, 20, false, () -> false,
-				() -> name + ": " + (value.getAsBoolean() ? "ON" : "OFF"), () -> {
-					flip.run();
-					meshDirty |= mesh;
-				}));
-		row += 22;
+	/** Rows of the selected module, each built for a given y. */
+	private List<IntFunction<AbstractWidget>> page() {
+		List<IntFunction<AbstractWidget>> page = new ArrayList<>();
+		modules.get(selected).page().accept(page);
+		return page;
 	}
 
-	private void slider(int min, int max, int value, IntFunction<String> label, IntConsumer setter, boolean mesh) {
-		addRenderableWidget(new VSlider(left + 16, row, PANEL_WIDTH - 32, min, max, value, label, v -> {
+	private int pageX() {
+		return LIST_WIDTH + 22;
+	}
+
+	private int pageWidth() {
+		return panelWidth - pageX() - 14;
+	}
+
+	private void toggle(List<IntFunction<AbstractWidget>> page, String name, BooleanSupplier value, Runnable flip,
+			boolean mesh) {
+		page.add(y -> new VCheckbox(left + pageX(), y, pageWidth(), name, value, () -> {
+			flip.run();
+			meshDirty |= mesh;
+		}));
+	}
+
+	private void slider(List<IntFunction<AbstractWidget>> page, int min, int max, java.util.function.IntSupplier value,
+			String name, IntConsumer setter, boolean mesh) {
+		page.add(y -> new VSlider(left + pageX(), y, pageWidth(), min, max, value.getAsInt(), v -> name + ": " + v, v -> {
 			setter.accept(v);
 			meshDirty |= mesh;
 		}));
-		row += 22;
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		int step = (int) -Math.signum(scrollY);
+		if (step == 0) {
+			return false;
+		}
+		if (mouseX < left + pageX() - 6) {
+			listScroll += step;
+		} else {
+			pageScroll += step;
+		}
+		rebuildWidgets();
+		return true;
 	}
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
-		// No blur, so changes stay visible behind the panel.
-		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("background"), left, top, PANEL_WIDTH, PANEL_HEIGHT);
-		graphics.centeredText(font, "Vlown Visuals", left + PANEL_WIDTH / 2, top + 8, 0xFFFFFFFF);
+		// No blur, so changes stay visible next to the panel.
+		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("background"), left, top, panelWidth, panelHeight);
+		graphics.centeredText(font, "Vlown Visuals", left + panelWidth / 2, top + 9, 0xFFFFFFFF);
+		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("text_field"), left + pageX() - 6, top + HEADER - 3,
+				pageWidth() + 12, panelHeight - HEADER - 26);
+		scrollbar(graphics, left + LIST_WIDTH + 9, visibleRows, modules.size(), listScroll, visibleRows * ROW - 2);
+		scrollbar(graphics, left + panelWidth - 7, pageRows, page().size(), pageScroll, pageRows * ROW - 2);
+	}
+
+	/** Drawn only when there is more than fits. */
+	private void scrollbar(GuiGraphicsExtractor graphics, int x, int shown, int total, int scroll, int length) {
+		if (total <= shown) {
+			return;
+		}
+		int y = top + HEADER;
+		int thumb = Math.max(12, length * shown / total);
+		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("scroller_background"), x, y, 5, length);
+		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("scroller"), x,
+				y + (length - thumb) * scroll / (total - shown), 5, thumb);
 	}
 
 	@Override
 	public void removed() {
 		Config.get().save();
-		// Water and leaf settings are baked into chunk meshes, so rebuild once on close.
+		// Water and sway settings are baked into chunk meshes, so rebuild once on close.
 		if (meshDirty && minecraft.level != null) {
 			minecraft.levelExtractor.allChanged();
 			meshDirty = false;

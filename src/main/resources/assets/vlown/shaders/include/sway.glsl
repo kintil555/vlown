@@ -17,7 +17,7 @@ vec3 vlownFlutter(vec3 world, uint data) {
 // lantern or a sign moves as one rigid piece. Sway.wind in Java must stay identical.
 vec2 vlownWind(vec2 world, uint data) {
     const float STEP = 6.28318530718 / 1024.0;
-    float strength = float(data >> 4u) / 15.0 * 0.2;
+    float strength = float(data >> 4u) / 15.0 * 0.3;
     float t = GameTime * 1200.0 * (0.5 + float(data & 15u) * 0.22);
     float wave = 0.5 + 0.5 * sin(dot(world, vec2(74.0, 30.0) * STEP) - t * 1.1);
     float phase = dot(world, vec2(41.0, 67.0) * STEP);

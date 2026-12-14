@@ -153,7 +153,7 @@ public final class Sway {
 		double x = Math.floorMod((long) Math.floor(worldX), 1024L) + (worldX - Math.floor(worldX));
 		double z = Math.floorMod((long) Math.floor(worldZ), 1024L) + (worldZ - Math.floor(worldZ));
 		int data = flags >> 8;
-		double strength = (data >> 4 & 15) / 15.0 * 0.2;
+		double strength = (data >> 4 & 15) / 15.0 * 0.3;
 		double t = seconds * (0.5 + (data & 15) * 0.22);
 		double wave = 0.5 + 0.5 * Math.sin(x * (74.0 * step) + z * (30.0 * step) - t * 1.1);
 		double phase = x * (41.0 * step) + z * (67.0 * step);
