@@ -9,7 +9,22 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
-      - run: chmod +x ./gradlew && ./gradlew build
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: Build (retries on Maven rate limits)
+        run: |
+          chmod +x ./gradlew
+          for i in 1 2 3 4; do
+            ./gradlew build && exit 0
+            echo "Build failed, retrying in $((i * 45))s"
+            sleep $((i * 45))
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: vlown
