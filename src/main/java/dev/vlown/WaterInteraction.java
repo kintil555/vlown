@@ -47,7 +47,7 @@ public final class WaterInteraction {
 	private static final double SPRAY_DISTANCE_SQ = 32.0 * 32.0;
 	private static final double TRACK_DISTANCE_SQ = 48.0 * 48.0;
 	private static final int SPRAY_BUDGET = 48;
-	private static final float[] FOAM_WIDTHS = {0.40F, 0.50F, 0.60F, 0.72F};
+	private static final float[] FOAM_WIDTHS = {0.07F, 0.10F, 0.14F, 0.20F};
 	private static final long START = System.nanoTime();
 
 	private static final float ALPHA = (float) Math.pow(PROPAGATION * RES / 20.0F, 2.0);

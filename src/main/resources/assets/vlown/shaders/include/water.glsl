@@ -36,32 +36,23 @@ float vlownFbm(vec2 p) {
     return vlownNoise(p) * 0.65 + vlownNoise(p * 2.03 + vec2(11.7, 4.3)) * 0.35;
 }
 
-// Distance from a block corner to the nearest solid block, stored in 3 bits. 0 means 2 blocks or more.
-float vlownCornerDistance(uint bits, uint corner) {
-    uint s = (bits >> (3u * corner)) & 7u;
-    return s == 0u ? 2.0 : float(7u - s) * 0.25;
-}
-
-// Shore distance over a face. The corner values are shared with the neighbouring faces, so the field is continuous.
-float vlownShoreDistance(vec2 p, uint bits) {
+// Exact distance from a point on the face to the nearest solid neighbour, plus the direction away from it.
+// Bits: W, E, N, S, NW, NE, SW, SE. Anything farther than one block is irrelevant for the thin foam.
+vec3 vlownShore(vec2 p, uint bits) {
+    const vec2 OFFSETS[8] = vec2[8](vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(0.0, -1.0), vec2(0.0, 1.0),
+        vec2(-1.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 1.0), vec2(1.0, 1.0));
     p = clamp(p, 0.0, 1.0);
-    float d00 = vlownCornerDistance(bits, 0u);
-    float d10 = vlownCornerDistance(bits, 1u);
-    float d01 = vlownCornerDistance(bits, 2u);
-    float d11 = vlownCornerDistance(bits, 3u);
-    return mix(mix(d00, d10, p.x), mix(d01, d11, p.x), p.y);
-}
-
-// Gradient of the shore distance (points away from the shore), length capped at 1.
-vec2 vlownShoreGradient(vec2 p, uint bits) {
-    p = clamp(p, 0.0, 1.0);
-    float d00 = vlownCornerDistance(bits, 0u);
-    float d10 = vlownCornerDistance(bits, 1u);
-    float d01 = vlownCornerDistance(bits, 2u);
-    float d11 = vlownCornerDistance(bits, 3u);
-    vec2 g = vec2(mix(d10 - d00, d11 - d01, p.y), mix(d01 - d00, d11 - d10, p.x));
-    float l = length(g);
-    return l > 1.0 ? g / l : g;
+    vec3 shore = vec3(2.0, 0.0, 0.0);
+    for (int i = 0; i < 8; i++) {
+        if ((bits & (1u << uint(i))) != 0u) {
+            vec2 away = p - clamp(p, OFFSETS[i], OFFSETS[i] + 1.0);
+            float d = length(away);
+            if (d < shore.x) {
+                shore = vec3(d, d > 0.0001 ? away / d : vec2(0.0));
+            }
+        }
+    }
+    return shore;
 }
 
 // Rounds a 0..1 value to a few steps, mixing neighbouring steps in a screen-space Bayer pattern.
@@ -153,8 +144,8 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
     vec2 push = vec2(0.0);
     float energy = 0.0;
 
-    // Four 3-bit corner distances: the data byte plus four bits of the type byte.
-    uint corners = data | (((flags >> 2u) & 15u) << 8u);
+    // One bit per solid neighbour.
+    uint corners = data;
     if (corners != 0u) {
         if (VlownGridInfo.z > 0.5) {
             const float H = 0.25;
@@ -169,27 +160,26 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
         float width = VlownParams.y;
         vec2 wp = worldPos - push * 1.2;
         vec2 flow = vec2(time * 0.09, -time * 0.06);
-        // The shore line wobbles with slow smooth noise, so it does not follow the block grid.
-        float wobble = (vlownNoise(wp * 1.7 + flow) - 0.5) * 0.30
-            + (vlownNoise(wp * 4.1 - flow * 1.7) - 0.5) * 0.08;
-        float d = max(vlownShoreDistance(faceLocal, corners) + wobble - dot(push, vlownShoreGradient(faceLocal, corners)), 0.0);
+        // The shore line wobbles slightly with slow smooth noise.
+        float wobble = ((vlownNoise(wp * 2.3 + flow) - 0.5) * 0.45
+            + (vlownNoise(wp * 5.1 - flow * 1.7) - 0.5) * 0.2) * width;
+        vec3 near = vlownShore(faceLocal, corners);
+        float d = max(near.x + wobble - dot(push, near.yz) * width, 0.0);
 
         // Waves wash up and back. The phase differs along the coast.
         float phase = vlownNoise(wp * 0.8) * 6.2832;
         float lap = 0.5 + 0.5 * sin(time * 1.1 + phase);
-        float reach = width * (0.75 + 0.35 * lap) * (1.0 + 0.8 * energy);
+        float reach = width * (0.8 + 0.3 * lap) * (1.0 + 0.6 * energy);
 
-        // Density is 1 at the shore and falls to 0 outwards. Compared with the Bayer pattern it turns into
-        // dots that start solid at the shore and thin out towards open water.
-        float core = 1.0 - smoothstep(reach * 0.35, reach, d);
-        float speckle = (1.0 - smoothstep(reach * 0.9, reach * 2.0, d)) * 0.4
+        // A thin solid strip against the block side with a short dotted fringe.
+        float core = 1.0 - smoothstep(reach * 0.65, reach, d);
+        float speckle = (1.0 - smoothstep(reach, reach * 1.5, d)) * 0.3
             * (0.6 + 0.8 * vlownNoise(wp * 6.0 + flow * 3.0));
-        // A thin ragged line follows the wash outward and fades as the wave retreats.
-        float washAt = width * (0.9 + 0.7 * lap);
-        float wash = (1.0 - smoothstep(0.0, 0.05, abs(d - washAt)))
+        float washAt = width * (1.2 + 0.6 * lap);
+        float wash = (1.0 - smoothstep(0.0, 0.03, abs(d - washAt)))
             * (1.0 - lap * lap) * (0.5 + 0.5 * vlownNoise(wp * 7.0 - flow * 4.0));
-        float density = max(core, max(speckle, wash * 0.8));
-        density = max(density, energy * (1.0 - smoothstep(0.0, reach * 2.2, d)) * 0.9);
+        float density = max(core, max(speckle, wash * 0.6));
+        density = max(density, energy * (1.0 - smoothstep(0.0, reach * 1.6, d)) * 0.8);
 
         float shore = step(threshold, density);
         color = mix(color, vec4(vlownFoamColor(tint, light), 0.95), shore);
