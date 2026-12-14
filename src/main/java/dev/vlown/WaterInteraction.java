@@ -16,23 +16,25 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.FluidState;
 
 /**
- * Tracks swimmers, entry splashes and wake points on the client and writes them into the extended Globals uniform
- * block, where the water shader draws the waves and foam procedurally.
+ * Tracks entry splashes and wake emitters on the client and writes them into the extended Globals uniform block.
+ * Emitters stay where they were dropped: the water shader turns each one into a ring wave that spreads out and fades,
+ * and the rings add up to a V behind a moving swimmer, so nothing follows the player's rotation.
  */
 public final class WaterInteraction {
-	/** Ripple slots in the Globals block: 0-3 swimmers (xz, heading, intensity), 4-9 splashes, 10-31 trail points. */
-	public static final int SLOTS = 32;
+	/** Slots in the Globals block: 0-5 entry splashes, 6-63 wake emitters. */
+	public static final int SLOTS = 64;
 	/** Extra vec4 entries appended to the Globals block: one parameter vec4 plus the slots. */
 	public static final int UBO_VEC4S = 1 + SLOTS;
 
-	private static final int SWIMMER_SLOTS = 4;
-	private static final int SPLASH_FIRST = 4;
+	private static final int SPLASH_FIRST = 0;
 	private static final int SPLASH_SLOTS = 6;
-	private static final int WAKE_FIRST = 10;
+	private static final int WAKE_FIRST = 6;
 	private static final int WAKE_SLOTS = SLOTS - WAKE_FIRST;
 	private static final double SPLASH_LIFE = 1.8;
-	private static final double WAKE_LIFE = 3.0;
-	private static final double WAKE_SPACING = 0.25;
+	private static final double WAKE_LIFE = 3.2;
+	private static final double WAKE_SPACING = 0.22;
+	/** Water depth at the feet below which nothing happens: wet toes do not make waves. */
+	private static final double MIN_DEPTH = 0.3;
 	private static final double MAX_DISTANCE_SQ = 48.0 * 48.0;
 	private static final float[] FOAM_WIDTHS = {0.40F, 0.50F, 0.60F, 0.72F};
 	private static final long START = System.nanoTime();
@@ -42,7 +44,6 @@ public final class WaterInteraction {
 	private static final List<Event> WAKES = new ArrayList<>();
 	private static final float[] DATA = new float[SLOTS * 4];
 	private static ClientLevel lastLevel;
-	private static UUID localId;
 	private static int tickId;
 
 	/** Partial tick of the frame being rendered, set by the Globals mixin before {@link #write}. */
@@ -57,17 +58,11 @@ public final class WaterInteraction {
 		int seen;
 		double prevX;
 		double prevZ;
-		double curX;
-		double curZ;
 		double lastY;
 		double airDy;
 		double wakeX;
 		double wakeZ;
-		float level;
 		float speed;
-		/** Smoothed unit heading in the xz plane, kept while the swimmer slows down. */
-		double hx = 1.0;
-		double hz = 0.0;
 	}
 
 	private WaterInteraction() {
@@ -77,7 +72,7 @@ public final class WaterInteraction {
 		return (System.nanoTime() - START) / 1.0e9;
 	}
 
-	/** Client tick: detects entering the water, and records the wake. */
+	/** Client tick: detects entering the water, and drops wake emitters while someone moves through it. */
 	public static void tick(Minecraft mc) {
 		ClientLevel level = mc.level;
 		if (level != lastLevel) {
@@ -88,7 +83,6 @@ public final class WaterInteraction {
 			clear();
 			return;
 		}
-		localId = mc.player.getUUID();
 		double now = now();
 		SPLASHES.removeIf(e -> now - e.birth() > SPLASH_LIFE);
 		WAKES.removeIf(e -> now - e.birth() > WAKE_LIFE);
@@ -109,46 +103,36 @@ public final class WaterInteraction {
 				s.wakeX = x;
 				s.wakeZ = z;
 				s.lastY = player.getY();
-			} else {
-				s.prevX = s.curX;
-				s.prevZ = s.curZ;
 			}
-			s.curX = x;
-			s.curZ = z;
 			double dy = player.getY() - s.lastY;
 			s.lastY = player.getY();
-			double speed = Math.sqrt((s.curX - s.prevX) * (s.curX - s.prevX) + (s.curZ - s.prevZ) * (s.curZ - s.prevZ));
+			double speed = Math.sqrt((x - s.prevX) * (x - s.prevX) + (z - s.prevZ) * (z - s.prevZ));
+			s.prevX = x;
+			s.prevZ = z;
+			s.speed += (float) (Math.clamp(speed / 0.2, 0.0, 1.0) - s.speed) * 0.35F;
 
 			double surface = surfaceHeight(level, player);
-			boolean inWater = !Double.isNaN(surface) && surface - player.getY() < 1.4;
+			double depth = Double.isNaN(surface) ? 0.0 : surface - player.getY();
+			boolean inWater = depth > MIN_DEPTH;
 			if (inWater) {
 				if (!s.inWater) {
 					float strength = (float) Math.clamp(-s.airDy * 1.6, 0.12, 1.0);
 					addEvent(SPLASHES, SPLASH_SLOTS, new Event(x, z, now, strength));
 				}
-				if (speed > 0.015) {
-					double nx = (s.curX - s.prevX) / speed;
-					double nz = (s.curZ - s.prevZ) / speed;
-					s.hx += (nx - s.hx) * 0.3;
-					s.hz += (nz - s.hz) * 0.3;
-					double len = Math.sqrt(s.hx * s.hx + s.hz * s.hz);
-					if (len > 1.0e-4) {
-						s.hx /= len;
-						s.hz /= len;
-					}
-				}
-				s.speed += (float) (Math.clamp(speed / 0.2, 0.0, 1.0) - s.speed) * 0.35F;
-				s.level = Math.min(1.0F, s.level + 0.25F);
+				// Waist-deep or swimming gives a full wake, wading in shallow water only a small one.
+				float submerged = player.isSwimming() ? 1.0F : (float) Math.clamp((depth - MIN_DEPTH) / 0.7, 0.0, 1.0);
 				double mx = x - s.wakeX;
 				double mz = z - s.wakeZ;
 				if (speed > 0.03 && mx * mx + mz * mz >= WAKE_SPACING * WAKE_SPACING) {
-					addEvent(WAKES, WAKE_SLOTS, new Event(x, z, now, Math.clamp(s.speed, 0.15F, 1.0F)));
+					float strength = Math.clamp(s.speed * submerged, 0.0F, 1.0F);
+					if (strength > 0.08F) {
+						addEvent(WAKES, WAKE_SLOTS, new Event(x, z, now, strength));
+					}
 					s.wakeX = x;
 					s.wakeZ = z;
 				}
 			} else {
 				s.airDy = dy;
-				s.level = Math.max(0.0F, s.level - 0.15F);
 				s.wakeX = x;
 				s.wakeZ = z;
 			}
@@ -201,45 +185,16 @@ public final class WaterInteraction {
 				(float) (now % 4096.0), 0.0F);
 		Arrays.fill(DATA, 0.0F);
 		if (c.interaction && lastLevel != null) {
-			fill(now);
+			for (int i = 0; i < SPLASHES.size() && i < SPLASH_SLOTS; i++) {
+				put(SPLASH_FIRST + i, SPLASHES.get(i), now);
+			}
+			for (int i = 0; i < WAKES.size() && i < WAKE_SLOTS; i++) {
+				put(WAKE_FIRST + i, WAKES.get(i), now);
+			}
 		}
 		for (int i = 0; i < SLOTS; i++) {
 			builder.putVec4(DATA[i * 4], DATA[i * 4 + 1], DATA[i * 4 + 2], DATA[i * 4 + 3]);
 		}
-	}
-
-	private static void fill(double now) {
-		int slot = 0;
-		State local = localId == null ? null : STATES.get(localId);
-		if (local != null && local.level > 0.01F) {
-			slot = putSwimmer(slot, local);
-		}
-		for (Map.Entry<UUID, State> entry : STATES.entrySet()) {
-			if (slot >= SWIMMER_SLOTS) {
-				break;
-			}
-			State s = entry.getValue();
-			if (s != local && s.level > 0.01F) {
-				slot = putSwimmer(slot, s);
-			}
-		}
-		for (int i = 0; i < SPLASHES.size() && i < SPLASH_SLOTS; i++) {
-			put(SPLASH_FIRST + i, SPLASHES.get(i), now);
-		}
-		for (int i = 0; i < WAKES.size() && i < WAKE_SLOTS; i++) {
-			put(WAKE_FIRST + i, WAKES.get(i), now);
-		}
-	}
-
-	private static int putSwimmer(int slot, State s) {
-		double x = s.prevX + (s.curX - s.prevX) * partialTick;
-		double z = s.prevZ + (s.curZ - s.prevZ) * partialTick;
-		DATA[slot * 4] = wrap(x);
-		DATA[slot * 4 + 1] = wrap(z);
-		// z = heading angle of the swimmer, w = intensity: a faint disturbance at rest, full when swimming fast.
-		DATA[slot * 4 + 2] = (float) Math.atan2(s.hz, s.hx);
-		DATA[slot * 4 + 3] = Math.max(0.02F, s.level * (0.12F + 0.88F * s.speed));
-		return slot + 1;
 	}
 
 	private static void put(int slot, Event e, double now) {

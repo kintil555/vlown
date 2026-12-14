@@ -64,56 +64,24 @@ vec2 vlownDelta(vec2 a, vec2 b) {
     return d - 1024.0 * floor(d / 1024.0 + 0.5);
 }
 
-// Swimmers, splashes and trail points from the Globals block.
+// Entry splashes and wake emitters from the Globals block.
 // x = foam density, y = water disturbance density; both 0..1 and cut out with a Bayer dither by the caller.
+// Every wake emitter is a ring wave that spreads out from where it was dropped and fades. The rings of a moving
+// swimmer add up: where they overlap along the envelope the crests stack into the arms of a V, and between the
+// arms they cancel. Nothing is attached to the swimmer, so a stopped or turning player leaves the waves alone.
 vec2 vlownSwim(vec2 p, float time) {
     float foam = 0.0;
     float tint = 0.0;
-    for (int i = 0; i < 32; i++) {
+    float wave = 0.0;
+    for (int i = 0; i < 64; i++) {
         vec4 r = VlownRipples[i];
         if (r.w <= 0.0) {
             continue;
         }
         vec2 dl = vlownDelta(p, r.xy);
         float d2 = dot(dl, dl);
-        if (i < 4) {
-            // V wake behind the swimmer. Its length follows the speed, the edges carry brighter foam
-            // and the water between the arms is disturbed, as if it was parted by the body.
-            float speed = clamp(r.w, 0.0, 1.0);
-            float len = mix(0.9, 5.5, speed);
-            if (d2 > (len + 1.0) * (len + 1.0)) {
-                continue;
-            }
-            vec2 fwd = vec2(cos(r.z), sin(r.z));
-            float u = -dot(dl, fwd);
-            float v = dot(dl, vec2(-fwd.y, fwd.x));
-            float av = abs(v);
-            float t = clamp(u / len, 0.0, 1.0);
-            float fade = pow(1.0 - t, 1.3) * smoothstep(-0.46, -0.3, u);
-            float bow = clamp(-u / 0.45, 0.0, 1.0);
-            float arm = 0.20 * sqrt(1.0 - bow * bow) + max(u, 0.0) * 0.38
-                + (vlownNoise(vec2(u * 2.3 - time * 0.7, float(i) * 5.0)) - 0.5) * 0.10;
-            float ew = 0.06 + 0.07 * t;
-            float power = 0.4 + 0.6 * speed;
-
-            float edge = 1.0 - smoothstep(ew * 0.35, ew, abs(av - arm));
-            float gate = clamp(0.55 + 0.9 * vlownNoise(vec2(u * 5.0 - time * 1.2, v * 5.0 + time * 0.3)), 0.0, 1.0);
-            foam = max(foam, edge * fade * gate * power);
-
-            // Wave crests between the arms, as isolines of a height field: chevrons (diverging waves) and
-            // arcs (transverse waves) in the swimmer's frame, warped by noise. Heights are cut into buckets:
-            // solid foam on the crests, light dither on the slopes, nothing in between.
-            float inside = 1.0 - smoothstep(arm - ew, arm, av);
-            float warp = (vlownNoise(vec2(u, v) * 2.2 + float(i) * 7.0) - 0.5) * 0.8;
-            float diverge = cos(18.0 * (u * 0.55 + av * 0.85) - time * 1.6 + warp * 3.0);
-            float transverse = cos(12.0 * sqrt(u * u + av * av * 2.5) - time * 1.2 + warp * 3.0)
-                * smoothstep(0.2, 0.8, u);
-            float h = 0.65 * diverge + 0.45 * transverse;
-            float amp = inside * fade * power;
-            foam = max(foam, amp * smoothstep(0.55, 0.8, h));
-            tint = max(tint, amp * (smoothstep(0.15, 0.5, h) * 0.6 + smoothstep(-0.25, -0.65, h) * 0.3));
-        } else if (i < 10) {
-            // Entry splash: a ragged burst of foam that spreads out and breaks up. No clean rings.
+        if (i < 6) {
+            // Entry splash: a ragged burst of foam that spreads out and breaks up.
             if (d2 > 25.0) {
                 continue;
             }
@@ -133,32 +101,39 @@ vec2 vlownSwim(vec2 p, float time) {
             foam = max(foam, rim);
             float ringWarp = (vlownNoise(dir * 2.5 + vec2(float(i), age * 0.7)) - 0.5) * 1.2;
             float ringH = cos(15.0 * d - age * 10.0 + ringWarp * 3.0);
-            float ringAmp = k * exp(-d * 1.4) * smoothstep(edgeR * 0.3, edgeR * 0.8, d) * (1.0 - smoothstep(edgeR * 1.5, edgeR * 2.2, d))
-                * smoothstep(0.3, 0.55, rag);
+            float ringAmp = k * exp(-d * 1.4) * smoothstep(edgeR * 0.3, edgeR * 0.8, d)
+                * (1.0 - smoothstep(edgeR * 1.5, edgeR * 2.2, d)) * smoothstep(0.3, 0.55, rag);
             foam = max(foam, ringAmp * smoothstep(0.7, 0.9, ringH));
             tint = max(tint, ringAmp * smoothstep(0.2, 0.6, ringH) * 0.6);
             float shake = smoothstep(0.3, 0.7, vlownNoise(p * 3.0 - vec2(age, 0.0)));
             tint = max(tint, (1.0 - smoothstep(edgeR * 0.8, edgeR * 1.5, d)) * k * 0.45 * shake);
         } else {
-            // Trail point: a small patch of foam that lingers longer when the swimmer was fast.
             float age = r.z;
             float strength = r.w;
-            float life = 0.8 + 2.0 * strength;
+            // Faster swimmers leave waves that live longer.
+            float life = 1.4 + 1.6 * strength;
             if (age > life) {
                 continue;
             }
-            float rad = 0.15 + age * 0.07 + 0.05 * strength;
-            if (d2 > rad * rad) {
+            float k = 1.0 - age / life;
+            float radius = 0.28 + age * 1.0;
+            float limit = radius + 0.7;
+            if (d2 > limit * limit) {
                 continue;
             }
             float d = sqrt(d2);
-            float k = 1.0 - age / life;
-            float v = (1.0 - smoothstep(rad * 0.3, rad, d)) * pow(k, 1.2);
-            float gate = smoothstep(0.2, 0.55, vlownNoise(p * 8.0 + vec2(time * 0.4, float(i))) + v * 0.5);
-            foam = max(foam, v * gate);
-            tint = max(tint, v * 0.3);
+            float x = d - radius;
+            float env = exp(-x * x * 20.0);
+            float gate = 0.7 + 0.6 * vlownNoise(p * 3.0 + vec2(float(i) * 1.7, time * 0.2));
+            wave += strength * k * k * gate * env * cos(x * 18.0);
+            // Small foam patch where the swimmer was: the centre trail, as long as the swimmer was fast.
+            float spot = (1.0 - smoothstep(0.03, 0.2 + 0.05 * age, d)) * pow(k, 1.2) * strength;
+            foam = max(foam, spot * smoothstep(0.2, 0.5, vlownNoise(p * 8.0 + vec2(time * 0.4, float(i))) + spot * 0.5));
         }
     }
+    // Wave height into buckets: solid foam on stacked crests, a light dither on the slopes.
+    foam = max(foam, smoothstep(1.4, 1.9, wave));
+    tint = max(tint, smoothstep(0.5, 1.1, wave) * 0.7 + smoothstep(-0.6, -1.4, wave) * 0.3);
     return vec2(foam, tint);
 }
 
