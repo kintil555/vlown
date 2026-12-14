@@ -66,6 +66,14 @@ public class VlownTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("7b_shore_wave_late");
 
+			// A boat pushed across the pond, seen head on.
+			run(world, "execute at @p run tp @p ~ ~ ~ 180 20",
+					"execute at @p run summon minecraft:oak_boat ~ ~ ~-14 {Motion:[0.0,0.0,0.45]}");
+			context.waitTicks(14);
+			context.takeScreenshot("8_boat_wake_early");
+			context.waitTicks(10);
+			context.takeScreenshot("8b_boat_wake_late");
+
 			// A boat driven across the pond: its wake has to be as visible as the player's.
 			run(world, "execute at @p run tp @p ~ ~ ~ 180 22",
 					"execute at @p run summon minecraft:oak_boat ~ ~ ~-14 {Motion:[0.0,0.0,0.45]}");
