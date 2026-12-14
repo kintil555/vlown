@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.FluidState;
@@ -97,7 +96,7 @@ public final class WaterInteraction {
 			if (inWater) {
 				double y = surface + LIFT;
 				if (!s.inWater) {
-					splash(mc, ring, puff, random, player, y, (float) Mth.clamp(-s.airDy, 0.0, 1.0));
+					splash(mc, ring, puff, random, player, y, (float) Math.clamp(-s.airDy, 0.0, 1.0));
 				}
 				collar(mc, puff, random, player, y, time);
 				double speed = Math.sqrt(dx * dx + dz * dz);
@@ -116,7 +115,7 @@ public final class WaterInteraction {
 	/** Height of the water surface in the column at the player's feet, or NaN when the feet are not in water. */
 	private static double surfaceHeight(ClientLevel level, Player player) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(
-				Mth.floor(player.getX()), Mth.floor(player.getY()), Mth.floor(player.getZ()));
+				(int) Math.floor(player.getX()), (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
 		if (!level.getFluidState(pos).is(FluidTags.WATER)) {
 			return Double.NaN;
 		}

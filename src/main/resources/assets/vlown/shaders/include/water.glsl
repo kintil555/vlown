@@ -54,12 +54,6 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
         color.a = max(color.a, 0.74);
     }
 
-    if ((flags & 128u) != 0u) {
-        float wave = dot(worldPos, vec2(0.8, 0.6)) * 0.42 - time * 0.11 + vlownNoise(worldPos * 0.35) * 1.6;
-        float tri = abs(fract(wave) - 0.5) * 2.0;
-        color.rgb += light * 0.16 * vlownDither(smoothstep(0.6, 1.0, tri) * 0.8, threshold);
-    }
-
     if (data != 0u) {
         float widths[4] = float[4](0.65, 0.85, 1.05, 1.25);
         float total = widths[(flags >> 5u) & 3u];

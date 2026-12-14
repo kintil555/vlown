@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Per-face data stored in the two unused bytes of the 26.4 terrain vertex.
- * type byte: bits 0-1 type, bits 2-4 dither size - 1, bits 5-6 foam width, bit 7 light bands.
+ * type byte: bits 0-1 type, bits 2-4 dither size - 1, bits 5-6 foam width.
  * data byte: water = foam edge mask; leaves = strength (high nibble) and speed (low nibble).
  * The terrain shaders (vanilla and Sodium) decode the same layout.
  */
@@ -51,12 +51,12 @@ public final class MeshFlags {
 
 	public static int water(int edgeMask) {
 		Config c = Config.get();
-		if (!c.toonWater && !c.foam && !c.lightBands) {
+		if (!c.toonWater && !c.foam) {
 			return 0;
 		}
 		int mask = c.foam ? edgeMask : 0;
 		int type = c.toonWater ? WATER_TOON : WATER_PLAIN;
-		int typeByte = type | (c.ditherSize - 1) << 2 | c.foamWidth << 5 | (c.lightBands ? 0x80 : 0);
+		int typeByte = type | (c.ditherSize - 1) << 2 | c.foamWidth << 5;
 		return typeByte | mask << 8;
 	}
 }

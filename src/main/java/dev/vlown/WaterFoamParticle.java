@@ -5,7 +5,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 
 /** A flat quad lying on the water surface that grows, drifts and fades. Used for ripples, foam puffs and wake. */
@@ -50,12 +49,12 @@ final class WaterFoamParticle extends SingleQuadParticle {
 
 	@Override
 	public float getQuadSize(float partialTick) {
-		float t = Mth.clamp((this.age + partialTick) / this.lifetime, 0.0F, 1.0F);
+		float t = Math.clamp((this.age + partialTick) / this.lifetime, 0.0F, 1.0F);
 		// Fast at first, then slows down like a spreading wave.
 		float eased = 1.0F - (1.0F - t) * (1.0F - t);
 		float fade = t < 0.25F ? t / 0.25F : 1.0F - (t - 0.25F) / 0.75F;
-		this.alpha = this.maxAlpha * Mth.clamp(fade, 0.0F, 1.0F);
-		return Mth.lerp(eased, this.startSize, this.endSize);
+		this.alpha = this.maxAlpha * Math.clamp(fade, 0.0F, 1.0F);
+		return this.startSize + (this.endSize - this.startSize) * eased;
 	}
 
 	@Override

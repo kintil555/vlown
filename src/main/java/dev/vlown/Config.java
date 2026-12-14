@@ -16,7 +16,6 @@ public final class Config {
 
 	public volatile boolean toonWater = true;
 	public volatile boolean foam = true;
-	public volatile boolean lightBands = true;
 	public volatile int ditherSize = 2;
 	public volatile int foamWidth = 2;
 	public volatile boolean interaction = true;

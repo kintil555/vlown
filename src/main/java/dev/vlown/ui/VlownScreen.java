@@ -45,7 +45,6 @@ public final class VlownScreen extends Screen {
 			case 0 -> {
 				toggle("Toon water", () -> c.toonWater, () -> c.toonWater = !c.toonWater, true);
 				toggle("Edge foam", () -> c.foam, () -> c.foam = !c.foam, true);
-				toggle("Light bands", () -> c.lightBands, () -> c.lightBands = !c.lightBands, true);
 				slider(1, 8, c.ditherSize, v -> "Dither size: " + v, v -> c.ditherSize = v, true);
 				slider(0, 3, c.foamWidth, v -> "Foam width: " + (v + 1), v -> c.foamWidth = v, true);
 				toggle("Water interaction", () -> c.interaction, () -> c.interaction = !c.interaction, false);
