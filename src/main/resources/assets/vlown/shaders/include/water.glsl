@@ -99,26 +99,67 @@ float vlownWaveField(vec2 p) {
 }
 
 float vlownFrontCell(ivec2 c) {
-    if (c.x < 0 || c.y < 0 || c.x >= VLOWN_N || c.y >= VLOWN_N) {
+    const int M = VLOWN_N / 2;
+    if (c.x < 0 || c.y < 0 || c.x >= M || c.y >= M) {
         return 0.0;
     }
-    int idx = c.y * VLOWN_N + c.x;
-    int word = idx >> 5;
+    int idx = c.y * M + c.x;
+    int word = idx >> 3;
     int v = VlownFront[word >> 2][word & 3];
-    return float((v >> (idx & 31)) & 1);
+    return float((v >> (4 * (idx & 7))) & 15) * (1.0 / 15.0);
 }
 
-// Bilinear sample of the wave front mask: a soft band that follows the edge of the wake without gaps.
-float vlownFront(vec2 p) {
+// Cubic B-spline weights: the sampled field has continuous curvature, so its contours are round, not blocky.
+vec4 vlownSpline(float t) {
+    float s = 1.0 - t;
+    return vec4(s * s * s, 3.0 * t * t * t - 6.0 * t * t + 4.0, 3.0 * s * s * s - 6.0 * s * s + 4.0, t * t * t)
+        * (1.0 / 6.0);
+}
+
+// Smooth sample of the wave height, for the shapes of the wake itself.
+float vlownWaveSmooth(vec2 p) {
     vec2 q = vlownDelta(p, VlownGridInfo.xy) * VLOWN_RES - 0.5;
     ivec2 i = ivec2(floor(q));
+    vec4 wx = vlownSpline(fract(q.x));
+    vec4 wy = vlownSpline(fract(q.y));
+    float sum = 0.0;
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            sum += wx[x] * wy[y] * vlownGridCell(i + ivec2(x - 1, y - 1));
+        }
+    }
+    return sum;
+}
+
+// Signed distance in blocks to the outline of the disturbed region (the 0.5 contour of its coverage), so the foam
+// line has the same width everywhere. 1.0 means there is no outline nearby.
+float vlownFrontDistance(vec2 p) {
+    const float RES = VLOWN_RES * 0.5;
+    vec2 local = vlownDelta(p, VlownGridInfo.xy);
+    // No line along the border of the simulated window.
+    float side = float(VLOWN_N) / VLOWN_RES;
+    if (min(min(local.x, local.y), min(side - local.x, side - local.y)) < 1.25) {
+        return 1.0;
+    }
+    vec2 q = local * RES - 0.5;
+    ivec2 i = ivec2(floor(q));
     vec2 f = fract(q);
-    f = f * f * (3.0 - 2.0 * f);
-    float a = vlownFrontCell(i);
-    float b = vlownFrontCell(i + ivec2(1, 0));
-    float c = vlownFrontCell(i + ivec2(0, 1));
-    float d = vlownFrontCell(i + ivec2(1, 1));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    vec4 wx = vlownSpline(f.x);
+    vec4 wy = vlownSpline(f.y);
+    // Derivatives of the same weights, for the slope of the coverage.
+    vec4 dx = vec4(-(1.0 - f.x) * (1.0 - f.x), 3.0 * f.x * f.x - 4.0 * f.x, -3.0 * f.x * f.x + 2.0 * f.x + 1.0,
+        f.x * f.x) * 0.5;
+    vec4 dy = vec4(-(1.0 - f.y) * (1.0 - f.y), 3.0 * f.y * f.y - 4.0 * f.y, -3.0 * f.y * f.y + 2.0 * f.y + 1.0,
+        f.y * f.y) * 0.5;
+    vec3 sum = vec3(0.0);
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            float v = vlownFrontCell(i + ivec2(x - 1, y - 1));
+            sum += v * vec3(wx[x] * wy[y], dx[x] * wy[y], wx[x] * dy[y]);
+        }
+    }
+    float slope = length(sum.yz) * RES;
+    return slope > 0.05 ? (sum.x - 0.5) / slope : 1.0;
 }
 
 // The buckets of the Wakes mod, with soft transitions instead of hard cuts.
@@ -131,7 +172,7 @@ float vlownWin(float s, float lo, float hi) {
 vec4 vlownWakeLook(float s) {
     float slope = max(vlownWin(s, 0.05, 0.15), max(vlownWin(s, 0.15, 0.20), smoothstep(0.888, 0.912, s)));
     float light = max(vlownWin(s, 0.20, 0.35), max(vlownWin(s, 0.52, 0.60), vlownWin(s, 0.70, 0.90)));
-    float white = vlownWin(s, 0.60, 0.70);
+    float white = vlownWin(s, 0.62, 0.67);
     float a = max(max(0.157 * vlownWin(s, 0.05, 0.15), 0.39 * max(vlownWin(s, 0.15, 0.20), smoothstep(0.888, 0.912, s))),
         max(0.706 * light, white));
     return vec4(a, slope, light, white);
@@ -197,10 +238,14 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
         float core = 1.0 - smoothstep(reach * 0.65, reach, d);
         float speckle = (1.0 - smoothstep(reach, reach * 1.5, d)) * 0.3
             * (0.6 + 0.8 * vlownNoise(wp * 6.0 + flow * 3.0));
-        float washAt = width * (1.2 + 0.6 * lap);
-        float wash = (1.0 - smoothstep(0.0, 0.03, abs(d - washAt)))
-            * (1.0 - lap * lap) * (0.5 + 0.5 * vlownNoise(wp * 7.0 - flow * 4.0));
-        float density = max(core, max(speckle, wash * 0.6));
+        // Third band: a wide line with strong waves that travel along the coast while it washes in and out.
+        // Whole numbers of waves per 1024 blocks, so the wrapped world position leaves no seam.
+        float ripple = sin(wp.x * 4.712389 + time * 2.1) + sin(wp.y * 4.712389 - time * 1.7)
+            + (vlownNoise(wp * 2.6 + flow * 5.0) - 0.5);
+        float washAt = width * (2.1 + 0.5 * lap + 0.45 * ripple);
+        float half3 = width * (0.42 + 0.16 * vlownNoise(wp * 3.0 - flow * 6.0));
+        float wash = 1.0 - smoothstep(half3 * 0.7, half3, abs(d - washAt));
+        float density = max(core, max(speckle, wash * (0.92 - 0.2 * lap)));
         density = max(density, energy * (1.0 - smoothstep(0.0, reach * 1.6, d)) * 0.8);
 
         float shore = step(threshold, density);
@@ -211,7 +256,8 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
     // colour of the water: slopes are a greyer blue, crests a light blue, only the tops turn white-blue.
     if (VlownGridInfo.w > 0.5) {
         if (abs(dev) > 0.004) {
-            vec4 look = vlownWakeLook(field);
+            float smoothField = vlownWaveSmooth(worldPos);
+            vec4 look = vlownWakeLook(smoothField);
             if (look.x > 0.0 && step(threshold, look.x) > 0.5) {
                 vec3 hue = tint / max(max(tint.r, tint.g), max(tint.b, 0.001));
                 vec3 slopeCol = mix(hue * 0.78, vec3(0.62, 0.65, 0.69), 0.3) * light;
@@ -222,14 +268,12 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
             }
         }
 
-        // The white line on the outer edge of the wake (the arms of the V, the front of a splash). It comes from
-        // a mask made on the CPU, so it is one continuous band. Its position wobbles a little with noise, and the
-        // dither only thins its borders: the core stays solid.
-        vec2 wob = (vec2(vlownNoise(worldPos * 4.0 + vec2(time * 0.7, 0.0)),
-            vlownNoise(worldPos * 4.0 + vec2(0.0, -time * 0.7) + 17.0)) - 0.5) * 0.10;
-        float front = vlownFront(worldPos + wob);
-        float density = clamp(front * 1.5, 0.0, 1.0);
-        if (density > 0.0 && step(threshold, density) > 0.5) {
+        // The white line on the outer edge of the wake (the arms of the V, the front of a splash): a thin contour of
+        // the disturbed region. Its position wobbles a little with noise, and only its borders are dithered.
+        vec2 wob = (vec2(vlownNoise(worldPos * 3.0 + vec2(time * 0.7, 0.0)),
+            vlownNoise(worldPos * 3.0 + vec2(0.0, -time * 0.7) + 17.0)) - 0.5) * 0.07;
+        float line = 1.0 - smoothstep(0.028, 0.048, abs(vlownFrontDistance(worldPos + wob)));
+        if (step(threshold, line) > 0.5) {
             color = vec4(vlownFoamColor(tint, light), 0.96);
         }
     }

@@ -15,7 +15,7 @@ layout(std140) uniform Globals {
     // VlownGridInfo: xy = wrapped world block x and z of cell 0, z = 1 when the field is valid, w = 1 when any water is moving.
     vec4 VlownGridInfo;
     ivec4 VlownGrid[900];
-    // Vlown: one bit per cell, set on the outer edge of the disturbed water (the foam line of wakes and splashes).
+    // Vlown: coverage of the disturbed water, 60 x 60 cells of four bits (the foam line is its 0.5 contour).
     ivec4 VlownFront[113];
 };
 

@@ -34,8 +34,10 @@ public final class WaterInteraction {
 	/** ivec4 entries holding the packed field: four cells per int, four ints per entry. */
 	public static final int GRID_IVEC4S = N * N / 16;
 	/** Extra vec4-sized entries appended to the Globals block: parameters, grid info and the grid. */
-	/** ivec4 entries holding the wave front mask: one bit per cell. */
-	public static final int FRONT_IVEC4S = (N * N + 127) / 128;
+	/** Cells per side of the wave front coverage, which has half the resolution of the height field. */
+	public static final int FRONT_N = N / 2;
+	/** ivec4 entries holding the wave front coverage: four bits per cell. */
+	public static final int FRONT_IVEC4S = (FRONT_N * FRONT_N + 31) / 32;
 	public static final int UBO_VEC4S = 2 + GRID_IVEC4S + FRONT_IVEC4S;
 
 	private static final float PROPAGATION = 0.95F;
@@ -62,10 +64,11 @@ public final class WaterInteraction {
 	private static final boolean[] WATER = new boolean[BLOCKS * BLOCKS];
 	private static final int[] PACKED = new int[GRID_IVEC4S * 4];
 	private static final int[] FRONT = new int[FRONT_IVEC4S * 4];
-	private static final boolean[] DISTURBED = new boolean[N * N];
-	private static final boolean[] DILATED = new boolean[N * N];
+	private static final float[] AMPLITUDE = new float[N * N];
+	private static final float[] SCRATCH = new float[N * N];
 	/** Wave height (before the sigmoid) above which a cell counts as disturbed. */
-	private static final float FRONT_THRESHOLD = 0.3F;
+	private static final float FRONT_THRESHOLD = 0.6F;
+	private static final int BLUR_PASSES = 5;
 	/** Cells along the window border over which waves fade out. */
 	private static final int EDGE_FADE = 12;
 	private static boolean anyWaves;
@@ -356,8 +359,8 @@ public final class WaterInteraction {
 
 	/**
 	 * Packs the wave height of every cell into a byte (the sigmoid of the average of the last three steps), and the
-	 * front of the waves into one bit per cell: cells at the outer edge of the disturbed water, next to calm water or
-	 * to the shore. The shader draws the continuous foam line of the V and of splashes from it.
+	 * disturbed region (blurred wave height above a threshold) into four bits per half resolution cell. The shader draws the
+	 * continuous foam line of the V and of splashes along the smooth contour of that region.
 	 */
 	private static void pack() {
 		java.util.Arrays.fill(PACKED, 0);
@@ -372,27 +375,29 @@ public final class WaterInteraction {
 				int b = Math.clamp(Math.round(s * 255.0F), 0, 255);
 				int idx = z * N + x;
 				PACKED[idx >> 2] |= b << (8 * (idx & 3));
-				boolean d = Math.abs(avg) > FRONT_THRESHOLD;
-				DISTURBED[idx] = d;
-				any |= d;
+				float height = Math.abs(avg);
+				AMPLITUDE[idx] = height;
+				any |= height > FRONT_THRESHOLD;
 			}
 		}
 		anyWaves = any;
 		if (!any) {
 			return;
 		}
-		// Closing the gaps where the wave height crosses zero, so the inside of a wake counts as one region.
-		for (int z = 0; z < N; z++) {
-			for (int x = 0; x < N; x++) {
-				DILATED[z * N + x] = anyAround(DISTURBED, x, z, 1, true);
-			}
+		// A round blur closes the gaps where the wave height crosses zero and rounds off the outline of the wake.
+		for (int pass = 0; pass < BLUR_PASSES; pass++) {
+			blur(AMPLITUDE, SCRATCH, 1, 0);
+			blur(SCRATCH, AMPLITUDE, 0, 1);
 		}
-		for (int z = 0; z < N; z++) {
-			for (int x = 0; x < N; x++) {
-				int idx = z * N + x;
-				if (edgeDistance(x, z) >= EDGE_FADE && DILATED[idx] && anyAround(DILATED, x, z, 2, false)) {
-					FRONT[idx >> 5] |= 1 << (idx & 31);
-				}
+		// Coverage at half resolution, four bits per cell, 0.5 on the threshold. It is a gradient rather than a mask,
+		// so the contour the shader draws as the foam line is a smooth curve.
+		for (int z = 0; z < FRONT_N; z++) {
+			for (int x = 0; x < FRONT_N; x++) {
+				int i = 2 * z * N + 2 * x;
+				float height = 0.25F * (AMPLITUDE[i] + AMPLITUDE[i + 1] + AMPLITUDE[i + N] + AMPLITUDE[i + N + 1]);
+				int level = Math.clamp(Math.round(height / (2.0F * FRONT_THRESHOLD) * 15.0F), 0, 15);
+				int idx = z * FRONT_N + x;
+				FRONT[idx >> 3] |= level << (4 * (idx & 7));
 			}
 		}
 	}
@@ -401,20 +406,17 @@ public final class WaterInteraction {
 		return Math.min(Math.min(x, z), Math.min(N - 1 - x, N - 1 - z));
 	}
 
-	/** True when a cell within the given radius has the wanted value; cells outside the window never match. */
-	private static boolean anyAround(boolean[] mask, int x, int z, int radius, boolean wanted) {
-		for (int j = -radius; j <= radius; j++) {
-			for (int i = -radius; i <= radius; i++) {
-				int xx = x + i;
-				int zz = z + j;
-				// Outside the window never matches, so the window border is not mistaken for the edge of a wake.
-				boolean value = xx < 0 || zz < 0 || xx >= N || zz >= N ? !wanted : mask[zz * N + xx];
-				if (value == wanted) {
-					return true;
-				}
+	/** One direction of a separable binomial blur. */
+	private static void blur(float[] from, float[] to, int dx, int dz) {
+		for (int z = 0; z < N; z++) {
+			for (int x = 0; x < N; x++) {
+				int idx = z * N + x;
+				int step = dz * N + dx;
+				float before = x >= dx && z >= dz ? from[idx - step] : from[idx];
+				float after = x < N - dx && z < N - dz ? from[idx + step] : from[idx];
+				to[idx] = 0.25F * before + 0.5F * from[idx] + 0.25F * after;
 			}
 		}
-		return false;
 	}
 
 	/** Block y of the top water block in the column at the player's feet, or MIN_VALUE when there is none. */
