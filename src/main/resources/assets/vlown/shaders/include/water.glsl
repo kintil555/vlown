@@ -1,4 +1,4 @@
-// Toon water, shore foam and swim waves. Needs minecraft:globals.glsl (VlownParams, VlownRipples).
+// Toon water, dithered cutout shore foam and procedural swim wake. Needs minecraft:globals.glsl (VlownParams, VlownRipples).
 float vlownBayer2(vec2 p) {
     p = floor(p);
     return fract(p.x * 0.5 + p.y * p.y * 0.75);
@@ -58,20 +58,17 @@ float vlownDither(float value, float threshold) {
     return floor(clamp(value, 0.0, 1.0) * STEPS + threshold) / STEPS;
 }
 
-float vlownBand(float d, float lo, float hi, float soft) {
-    return smoothstep(lo - soft, lo, d) * (1.0 - smoothstep(hi - soft, hi, d));
-}
-
 // Positions are wrapped to 1024 blocks, so differences wrap as well.
 vec2 vlownDelta(vec2 a, vec2 b) {
     vec2 d = a - b;
     return d - 1024.0 * floor(d / 1024.0 + 0.5);
 }
 
-// Swimmers, splashes and wakes from the Globals block. x = foam, y = wave highlight, both 0..1.
+// Swimmers, splashes and trail points from the Globals block.
+// x = foam density, y = water disturbance density; both 0..1 and cut out with a Bayer dither by the caller.
 vec2 vlownSwim(vec2 p, float time) {
     float foam = 0.0;
-    float wave = 0.0;
+    float tint = 0.0;
     for (int i = 0; i < 32; i++) {
         vec4 r = VlownRipples[i];
         if (r.w <= 0.0) {
@@ -80,65 +77,84 @@ vec2 vlownSwim(vec2 p, float time) {
         vec2 dl = vlownDelta(p, r.xy);
         float d2 = dot(dl, dl);
         if (i < 4) {
-            // Foam collar around the body, with waves that keep moving outward.
-            if (d2 > 10.0) {
+            // V wake behind the swimmer. Its length follows the speed, the edges carry brighter foam
+            // and the water between the arms is disturbed, as if it was parted by the body.
+            float speed = clamp(r.w, 0.0, 1.0);
+            float len = mix(0.9, 5.5, speed);
+            if (d2 > (len + 1.0) * (len + 1.0)) {
+                continue;
+            }
+            vec2 fwd = vec2(cos(r.z), sin(r.z));
+            float u = -dot(dl, fwd);
+            float v = dot(dl, vec2(-fwd.y, fwd.x));
+            float av = abs(v);
+            float t = clamp(u / len, 0.0, 1.0);
+            float fade = pow(1.0 - t, 1.3) * smoothstep(-0.46, -0.3, u);
+            float bow = clamp(-u / 0.45, 0.0, 1.0);
+            float arm = 0.20 * sqrt(1.0 - bow * bow) + max(u, 0.0) * 0.38
+                + (vlownNoise(vec2(u * 2.3 - time * 0.7, float(i) * 5.0)) - 0.5) * 0.10;
+            float ew = 0.06 + 0.07 * t;
+            float power = 0.4 + 0.6 * speed;
+
+            float edge = 1.0 - smoothstep(ew * 0.35, ew, abs(av - arm));
+            float gate = clamp(0.55 + 0.9 * vlownNoise(vec2(u * 5.0 - time * 1.2, v * 5.0 + time * 0.3)), 0.0, 1.0);
+            foam = max(foam, edge * fade * gate * power);
+
+            float inside = 1.0 - smoothstep(arm - ew, arm, av);
+            float streak = vlownNoise(vec2(u * 2.4 - time * 1.4, v * 6.0));
+            tint = max(tint, inside * fade * (0.18 + 0.4 * smoothstep(0.35, 0.8, streak)) * power);
+        } else if (i < 10) {
+            // Entry splash: a ragged burst of foam that spreads out and breaks up. No clean rings.
+            if (d2 > 16.0) {
                 continue;
             }
             float d = sqrt(d2);
             vec2 dir = dl / max(d, 0.001);
-            float radius = 0.5 + (vlownNoise(dir * 1.3 + vec2(time * 0.45, -time * 0.3)) - 0.5) * 0.14;
-            float collar = 1.0 - smoothstep(0.05, 0.17, abs(d - radius));
-            float gate = smoothstep(0.30, 0.52, vlownNoise(p * 6.0 + vec2(time * 0.9, -time * 0.6)) + 0.12);
-            foam = max(foam, collar * gate * r.w);
-            float reach = (1.0 - smoothstep(0.8, 3.0, d)) * smoothstep(0.35, 0.8, d);
-            float crest = 0.5 + 0.5 * sin(d * 9.0 - time * 4.5 + (vlownNoise(p * 2.0) - 0.5) * 1.5);
-            wave = max(wave, reach * smoothstep(0.55, 0.95, crest) * r.w);
-        } else if (i < 10) {
-            // Splash: rings leave the impact point, slowing down and fading.
-            if (d2 > 25.0) {
-                continue;
-            }
-            float d = sqrt(d2);
             float age = r.z;
-            float fade = 1.0 - clamp(age / 1.8, 0.0, 1.0);
-            float front = 0.3 + (1.0 - exp(-age * 2.4)) * (1.1 + 1.7 * r.w);
-            float thick = 0.09 + 0.05 * age;
-            for (int k = 0; k < 3; k++) {
-                float rk = front * (1.0 - 0.27 * float(k));
-                float band = 1.0 - smoothstep(0.0, thick * (1.0 + 0.3 * float(k)), abs(d - rk));
-                float amp = k == 0 ? 1.0 : (k == 1 ? 0.7 : 0.45);
-                wave = max(wave, band * amp * fade);
-                if (k == 0) {
-                    float gate = smoothstep(0.25, 0.5, vlownNoise(p * 5.0 + vec2(age * 2.0, 0.0)) + 0.2);
-                    foam = max(foam, band * gate * fade);
-                }
-            }
-            float burst = (1.0 - smoothstep(0.0, 0.35 + 0.5 * r.w, d)) * (1.0 - smoothstep(0.0, 0.6, age)) * r.w;
-            foam = max(foam, burst * smoothstep(0.2, 0.45, vlownNoise(p * 7.0 + age * 3.0) + 0.2));
+            float strength = r.w;
+            float k = 1.0 - clamp(age / (1.1 + 0.6 * strength), 0.0, 1.0);
+            float reach = 0.22 + (1.0 - exp(-age * 3.2)) * (0.7 + 0.9 * strength);
+            float rag = vlownNoise(dir * 1.8 + vec2(float(i) * 3.1, age * 0.8)) * 0.7
+                + vlownNoise(dir * 4.0 + vec2(age * 1.5, float(i))) * 0.3;
+            float edgeR = reach * (0.65 + 0.7 * rag);
+            float disk = (1.0 - smoothstep(edgeR * 0.35, edgeR, d)) * k * k;
+            float speck = vlownNoise(p * 9.0 + vec2(age * 2.5, float(i)));
+            foam = max(foam, disk * smoothstep(0.25, 0.6, speck + 0.45 * k));
+            float rim = (1.0 - smoothstep(0.0, 0.07 + 0.05 * age, abs(d - edgeR))) * smoothstep(0.5, 0.75, rag) * k;
+            foam = max(foam, rim);
+            float shake = smoothstep(0.3, 0.7, vlownNoise(p * 3.0 - vec2(age, 0.0)));
+            tint = max(tint, (1.0 - smoothstep(edgeR * 0.8, edgeR * 1.5, d)) * k * 0.45 * shake);
         } else {
-            // Wake point: a patch of foam that widens as it ages, so the trail spreads slowly behind the swimmer.
+            // Trail point: a small patch of foam that lingers longer when the swimmer was fast.
             float age = r.z;
-            float radius = 0.22 + age * 0.2;
-            if (d2 > radius * radius) {
+            float strength = r.w;
+            float life = 0.8 + 2.0 * strength;
+            if (age > life) {
+                continue;
+            }
+            float rad = 0.15 + age * 0.07 + 0.05 * strength;
+            if (d2 > rad * rad) {
                 continue;
             }
             float d = sqrt(d2);
-            float v = (1.0 - smoothstep(radius * 0.45, radius, d)) * pow(1.0 - clamp(age / 2.0, 0.0, 1.0), 1.3);
-            float gate = smoothstep(0.22, 0.5, vlownNoise(p * 7.0 + vec2(time * 0.5, age)) + v * 0.45);
+            float k = 1.0 - age / life;
+            float v = (1.0 - smoothstep(rad * 0.3, rad, d)) * pow(k, 1.2);
+            float gate = smoothstep(0.2, 0.55, vlownNoise(p * 8.0 + vec2(time * 0.4, float(i))) + v * 0.5);
             foam = max(foam, v * gate);
-            wave = max(wave, v * 0.35);
+            tint = max(tint, v * 0.3);
         }
     }
-    return vec2(foam, wave);
+    return vec2(foam, tint);
 }
 
 vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 faceLocal, vec2 worldPos, vec3 light) {
     uint type = flags & 3u;
     float time = VlownParams.z;
     // The dither lives on the screen, so shapes on the water stay smooth and only their shading is dithered.
-    // Every dither below uses this same cell size.
+    // Foam is a hard cutout: a pixel is either solid foam or untouched water, like alpha clip with a Bayer mask.
     float cell = max(VlownParams.x, 1.0);
     float threshold = vlownBayer4(gl_FragCoord.xy / cell);
+    float threshold2 = vlownBayer4(gl_FragCoord.xy / cell + vec2(2.0, 1.0));
 
     if (type == 2u) {
         float shade = vlownDither(dot(texel.rgb, vec3(0.299, 0.587, 0.114)), threshold);
@@ -149,51 +165,41 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
     // Four 3-bit corner distances: the data byte plus four bits of the type byte.
     uint corners = data | (((flags >> 2u) & 15u) << 8u);
     if (corners != 0u) {
-        // Bands from the shore outward: wide, half of that, then 5% wider than the second.
-        float w1 = VlownParams.y;
-        float w2 = w1 * 0.5;
-        float w3 = w2 * 1.05;
-        float gap = 0.05;
-        float lo2 = w1 + gap;
-        float lo3 = lo2 + w2 + gap;
+        float width = VlownParams.y;
+        vec2 flow = vec2(time * 0.09, -time * 0.06);
+        // The shore line wobbles with slow smooth noise, so it does not follow the block grid.
+        float wobble = (vlownNoise(worldPos * 1.7 + flow) - 0.5) * 0.30
+            + (vlownNoise(worldPos * 4.1 - flow * 1.7) - 0.5) * 0.08;
+        float d = vlownShoreDistance(faceLocal, corners) + wobble;
 
-        // Slow flowing noise bends every band away from the block grid and keeps it moving.
-        vec2 flow = vec2(time * 0.11, -time * 0.07);
-        float nA = vlownFbm(worldPos * 1.5 + flow);
-        float nB = vlownFbm(worldPos * 2.6 - flow * 1.3 + 7.1);
-        float lap = sin(time * 1.2 + dot(worldPos, vec2(0.9, 0.6)) * 1.7 + nA * 6.2832);
-        float d = vlownShoreDistance(faceLocal, corners) + (nA - 0.5) * 0.34 + (nB - 0.5) * 0.14 + lap * 0.05;
-        float d2 = d + (nB - 0.5) * 0.18 + sin(time * 0.9 + nB * 6.2832) * 0.03;
-        float d3 = d - (nB - 0.5) * 0.22 + sin(time * 1.4 + nA * 6.2832 + 2.0) * 0.04;
+        // Waves wash up and back. The phase differs along the coast.
+        float phase = vlownNoise(worldPos * 0.8) * 6.2832;
+        float lap = 0.5 + 0.5 * sin(time * 1.1 + phase);
+        float reach = width * (0.75 + 0.35 * lap);
 
-        float density = 0.82 + 0.18 * vlownNoise(worldPos * 3.2 + flow * 2.0);
-        float c1 = 1.0 - smoothstep(w1 - 0.035, w1, d);
-        float c2 = vlownBand(d2, lo2, lo2 + w2, 0.04);
-        float c3 = vlownBand(d3, lo3, lo3 + w3, 0.03);
+        // Density is 1 at the shore and falls to 0 outwards. Compared with the Bayer pattern it turns into
+        // dots that start solid at the shore and thin out towards open water.
+        float core = 1.0 - smoothstep(reach * 0.35, reach, d);
+        float speckle = (1.0 - smoothstep(reach * 0.9, reach * 2.0, d)) * 0.4
+            * (0.6 + 0.8 * vlownNoise(worldPos * 6.0 + flow * 3.0));
+        // A thin ragged line follows the wash outward and fades as the wave retreats.
+        float washAt = width * (0.9 + 0.7 * lap);
+        float wash = (1.0 - smoothstep(0.0, 0.05, abs(d - washAt)))
+            * (1.0 - lap * lap) * (0.5 + 0.5 * vlownNoise(worldPos * 7.0 - flow * 4.0));
+        float density = max(core, max(speckle, wash * 0.8));
 
-        float f1 = vlownDither(c1 * 0.88 * density, threshold);
-        float f2 = vlownDither(c2 * 0.62 * density, threshold);
-        // The outer band is a 1-bit dither on the same grid: dots that thin out towards the open water.
-        float t3 = clamp((d3 - lo3) / w3, 0.0, 1.0);
-        float f3 = step(threshold, c3 * mix(0.9, 0.35, t3) * (0.75 + 0.5 * vlownNoise(worldPos * 5.0 - flow)));
-
-        float shore = max(f1, max(f2, f3));
-        vec3 col1 = vec3(0.91, 0.96, 0.98);
-        vec3 col2 = vec3(0.80, 0.92, 0.97);
-        vec3 col3 = vec3(0.95, 0.99, 1.0);
-        vec3 shoreColor = mix(col2, col3, step(f2, f3));
-        shoreColor = mix(shoreColor, col1, step(max(f2, f3), f1));
-        shoreColor *= light * (0.84 + 0.16 * shore);
-        color = mix(color, vec4(shoreColor, 0.93), shore);
+        float shore = step(threshold, density);
+        vec3 shoreColor = vec3(0.95, 0.98, 1.0) * light * 0.95;
+        color = mix(color, vec4(shoreColor, 0.95), shore);
     }
 
     vec2 swim = vlownSwim(worldPos, time);
-    if (swim.x > 0.0) {
-        float foam = vlownDither(swim.x, threshold);
-        color = mix(color, vec4(vec3(0.93, 0.97, 0.98) * light * (0.84 + 0.16 * foam), 0.93), foam);
-    }
     if (swim.y > 0.0) {
-        color.rgb += light * 0.14 * vlownDither(swim.y, threshold);
+        color.rgb += light * 0.16 * step(threshold2, swim.y);
+    }
+    if (swim.x > 0.0) {
+        float foam = step(threshold, swim.x);
+        color = mix(color, vec4(vec3(0.97, 0.99, 1.0) * light * 0.97, 0.96), foam);
     }
     return color;
 }

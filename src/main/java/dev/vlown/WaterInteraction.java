@@ -20,7 +20,7 @@ import net.minecraft.world.level.material.FluidState;
  * block, where the water shader draws the waves and foam procedurally.
  */
 public final class WaterInteraction {
-	/** Ripple slots in the Globals block: 0-3 swimmers, 4-9 splashes, 10-31 wake points. */
+	/** Ripple slots in the Globals block: 0-3 swimmers (xz, heading, intensity), 4-9 splashes, 10-31 trail points. */
 	public static final int SLOTS = 32;
 	/** Extra vec4 entries appended to the Globals block: one parameter vec4 plus the slots. */
 	public static final int UBO_VEC4S = 1 + SLOTS;
@@ -31,8 +31,8 @@ public final class WaterInteraction {
 	private static final int WAKE_FIRST = 10;
 	private static final int WAKE_SLOTS = SLOTS - WAKE_FIRST;
 	private static final double SPLASH_LIFE = 1.8;
-	private static final double WAKE_LIFE = 2.0;
-	private static final double WAKE_SPACING = 0.2;
+	private static final double WAKE_LIFE = 3.0;
+	private static final double WAKE_SPACING = 0.25;
 	private static final double MAX_DISTANCE_SQ = 48.0 * 48.0;
 	private static final float[] FOAM_WIDTHS = {0.40F, 0.50F, 0.60F, 0.72F};
 	private static final long START = System.nanoTime();
@@ -65,6 +65,9 @@ public final class WaterInteraction {
 		double wakeZ;
 		float level;
 		float speed;
+		/** Smoothed unit heading in the xz plane, kept while the swimmer slows down. */
+		double hx = 1.0;
+		double hz = 0.0;
 	}
 
 	private WaterInteraction() {
@@ -123,12 +126,23 @@ public final class WaterInteraction {
 					float strength = (float) Math.clamp(-s.airDy * 1.6, 0.12, 1.0);
 					addEvent(SPLASHES, SPLASH_SLOTS, new Event(x, z, now, strength));
 				}
+				if (speed > 0.015) {
+					double nx = (s.curX - s.prevX) / speed;
+					double nz = (s.curZ - s.prevZ) / speed;
+					s.hx += (nx - s.hx) * 0.3;
+					s.hz += (nz - s.hz) * 0.3;
+					double len = Math.sqrt(s.hx * s.hx + s.hz * s.hz);
+					if (len > 1.0e-4) {
+						s.hx /= len;
+						s.hz /= len;
+					}
+				}
 				s.speed += (float) (Math.clamp(speed / 0.2, 0.0, 1.0) - s.speed) * 0.35F;
 				s.level = Math.min(1.0F, s.level + 0.25F);
 				double mx = x - s.wakeX;
 				double mz = z - s.wakeZ;
-				if (speed > 0.02 && mx * mx + mz * mz >= WAKE_SPACING * WAKE_SPACING) {
-					addEvent(WAKES, WAKE_SLOTS, new Event(x, z, now, 1.0F));
+				if (speed > 0.03 && mx * mx + mz * mz >= WAKE_SPACING * WAKE_SPACING) {
+					addEvent(WAKES, WAKE_SLOTS, new Event(x, z, now, Math.clamp(s.speed, 0.15F, 1.0F)));
 					s.wakeX = x;
 					s.wakeZ = z;
 				}
@@ -222,8 +236,9 @@ public final class WaterInteraction {
 		double z = s.prevZ + (s.curZ - s.prevZ) * partialTick;
 		DATA[slot * 4] = wrap(x);
 		DATA[slot * 4 + 1] = wrap(z);
-		DATA[slot * 4 + 2] = 0.0F;
-		DATA[slot * 4 + 3] = Math.max(0.02F, s.level * (0.3F + 0.7F * s.speed));
+		// z = heading angle of the swimmer, w = intensity: a faint disturbance at rest, full when swimming fast.
+		DATA[slot * 4 + 2] = (float) Math.atan2(s.hz, s.hx);
+		DATA[slot * 4 + 3] = Math.max(0.02F, s.level * (0.12F + 0.88F * s.speed));
 		return slot + 1;
 	}
 

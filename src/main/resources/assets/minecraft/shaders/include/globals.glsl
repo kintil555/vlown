@@ -11,8 +11,8 @@ layout(std140) uniform Globals {
     int UseRgss;
     // Vlown: x = dither cell size, y = base foam band width in blocks, z = clock in seconds.
     vec4 VlownParams;
-    // Vlown: xy = wrapped world x and z, z = age in seconds, w = strength (0 = unused).
-    // Slots 0-3 swimmers, 4-9 splashes, 10-31 wake points.
+    // Vlown: xy = wrapped world x and z, w = strength (0 = unused).
+    // Slots 0-3 swimmers (z = heading angle), 4-9 splashes (z = age), 10-31 trail points (z = age).
     vec4 VlownRipples[32];
 };
 
