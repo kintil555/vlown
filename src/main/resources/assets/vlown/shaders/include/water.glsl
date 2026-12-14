@@ -37,7 +37,7 @@ float vlownShoreDistance(vec2 p, uint mask) {
 
 // Rounds a 0..1 value to a few steps, mixing neighbouring steps in a screen-space Bayer pattern.
 float vlownDither(float value, float threshold) {
-    const float STEPS = 5.0;
+    const float STEPS = 8.0;
     return floor(clamp(value, 0.0, 1.0) * STEPS + threshold) / STEPS;
 }
 
@@ -63,16 +63,16 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
     if (data != 0u) {
         float widths[4] = float[4](0.65, 0.85, 1.05, 1.25);
         float d = vlownShoreDistance(faceLocal, data) / widths[(flags >> 5u) & 3u];
-        d += (vlownNoise(worldPos * 2.5 + time * 0.35) - 0.5) * 0.10;
-        // Soft white at the shore, fading to transparent outwards.
-        float fade = 1.0 - smoothstep(0.04, 0.68, d);
-        float foam = fade * fade * 0.55 + fade * 0.25;
-        // One faint ripple drifting away from the shore.
-        float drift = fract(time * 0.22);
-        float ripple = 1.0 - smoothstep(0.0, 0.07, abs(d - mix(0.12, 0.62, drift)));
-        foam = max(foam, ripple * (1.0 - drift) * 0.45);
-        vec3 foamColor = vec3(0.90, 0.95, 0.96) * light;
-        color = mix(color, vec4(foamColor, 0.92), vlownDither(foam, threshold));
+        // Two slow noise layers bend the outer edge like lapping water.
+        d += (vlownNoise(worldPos * 1.7 + vec2(time * 0.30, time * 0.17)) - 0.5) * 0.16
+                + (vlownNoise(worldPos * 4.0 - time * 0.45) - 0.5) * 0.06;
+        // A soft translucent band at the shore inside a fainter, wider halo.
+        float band = (1.0 - smoothstep(0.16, 0.32, d)) * mix(0.78, 0.58, clamp(d / 0.3, 0.0, 1.0));
+        float halo = (1.0 - smoothstep(0.10, 0.68, d)) * 0.36;
+        float foam = vlownDither(max(band, halo), threshold);
+        // Denser foam is brighter, and both follow the light level of the face.
+        vec3 foamColor = vec3(0.92, 0.97, 0.98) * light * (0.82 + 0.18 * foam);
+        color = mix(color, vec4(foamColor, 0.92), foam);
     }
     return color;
 }
