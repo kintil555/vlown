@@ -100,12 +100,21 @@ vec2 vlownSwim(vec2 p, float time) {
             float gate = clamp(0.55 + 0.9 * vlownNoise(vec2(u * 5.0 - time * 1.2, v * 5.0 + time * 0.3)), 0.0, 1.0);
             foam = max(foam, edge * fade * gate * power);
 
+            // Wave crests between the arms, as isolines of a height field: chevrons (diverging waves) and
+            // arcs (transverse waves) in the swimmer's frame, warped by noise. Heights are cut into buckets:
+            // solid foam on the crests, light dither on the slopes, nothing in between.
             float inside = 1.0 - smoothstep(arm - ew, arm, av);
-            float streak = vlownNoise(vec2(u * 2.4 - time * 1.4, v * 6.0));
-            tint = max(tint, inside * fade * (0.18 + 0.4 * smoothstep(0.35, 0.8, streak)) * power);
+            float warp = (vlownNoise(vec2(u, v) * 2.2 + float(i) * 7.0) - 0.5) * 0.8;
+            float diverge = cos(18.0 * (u * 0.55 + av * 0.85) - time * 1.6 + warp * 3.0);
+            float transverse = cos(12.0 * sqrt(u * u + av * av * 2.5) - time * 1.2 + warp * 3.0)
+                * smoothstep(0.2, 0.8, u);
+            float h = 0.65 * diverge + 0.45 * transverse;
+            float amp = inside * fade * power;
+            foam = max(foam, amp * smoothstep(0.55, 0.8, h));
+            tint = max(tint, amp * (smoothstep(0.15, 0.5, h) * 0.6 + smoothstep(-0.25, -0.65, h) * 0.3));
         } else if (i < 10) {
             // Entry splash: a ragged burst of foam that spreads out and breaks up. No clean rings.
-            if (d2 > 16.0) {
+            if (d2 > 25.0) {
                 continue;
             }
             float d = sqrt(d2);
@@ -122,6 +131,12 @@ vec2 vlownSwim(vec2 p, float time) {
             foam = max(foam, disk * smoothstep(0.25, 0.6, speck + 0.45 * k));
             float rim = (1.0 - smoothstep(0.0, 0.07 + 0.05 * age, abs(d - edgeR))) * smoothstep(0.5, 0.75, rag) * k;
             foam = max(foam, rim);
+            float ringWarp = (vlownNoise(dir * 2.5 + vec2(float(i), age * 0.7)) - 0.5) * 1.2;
+            float ringH = cos(15.0 * d - age * 10.0 + ringWarp * 3.0);
+            float ringAmp = k * exp(-d * 1.4) * smoothstep(edgeR * 0.3, edgeR * 0.8, d) * (1.0 - smoothstep(edgeR * 1.5, edgeR * 2.2, d))
+                * smoothstep(0.3, 0.55, rag);
+            foam = max(foam, ringAmp * smoothstep(0.7, 0.9, ringH));
+            tint = max(tint, ringAmp * smoothstep(0.2, 0.6, ringH) * 0.6);
             float shake = smoothstep(0.3, 0.7, vlownNoise(p * 3.0 - vec2(age, 0.0)));
             tint = max(tint, (1.0 - smoothstep(edgeR * 0.8, edgeR * 1.5, d)) * k * 0.45 * shake);
         } else {
