@@ -26,8 +26,8 @@ jobs:
           timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest $FLAG 2>&1 | tee run.log
       - name: publish result
         run: |
-          mkdir -p /tmp/out && cp run.log /tmp/out/
-          find build -path '*screenshots*' -name '*.png' -exec cp {} /tmp/out/ \;
+          mkdir -p /tmp/out && cp run.log /tmp/out/ && tail -n 150 run.log > /tmp/out/run-tail.log
+          find build -path '*screenshots*' -name '*.png' -exec cp {} /tmp/out/ \; || true
           git config user.name ci && git config user.email ci@example.com
           git fetch -q origin ci-result && git checkout -q -f ci-result || { git checkout -q --orphan ci-result && git rm -rqf .; }
           rm -rf ${{ matrix.variant }} && mkdir -p ${{ matrix.variant }} && cp /tmp/out/* ${{ matrix.variant }}/
