@@ -11,12 +11,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.material.FluidState;
 
 /**
- * Tracks swimmers, entry splashes and wake points on the client and writes them into the extended Globals uniform
+ * Tracks swimmers (players, mobs, boats), entry splashes and wake points on the client and writes them into the extended Globals uniform
  * block, where the water shader draws the waves and foam procedurally.
  */
 public final class WaterInteraction {
@@ -34,6 +38,10 @@ public final class WaterInteraction {
 	private static final double WAKE_LIFE = 3.0;
 	private static final double WAKE_SPACING = 0.25;
 	private static final double MAX_DISTANCE_SQ = 48.0 * 48.0;
+	/** Blocks per tick above which a swimmer throws spray. */
+	private static final double SPRAY_SPEED = 0.11;
+	private static final double SPRAY_DISTANCE_SQ = 32.0 * 32.0;
+	private static final int SPRAY_BUDGET = 48;
 	private static final float[] FOAM_WIDTHS = {0.40F, 0.50F, 0.60F, 0.72F};
 	private static final long START = System.nanoTime();
 
@@ -42,8 +50,8 @@ public final class WaterInteraction {
 	private static final List<Event> WAKES = new ArrayList<>();
 	private static final float[] DATA = new float[SLOTS * 4];
 	private static ClientLevel lastLevel;
-	private static UUID localId;
 	private static int tickId;
+	private static int sprayBudget;
 
 	/** Partial tick of the frame being rendered, set by the Globals mixin before {@link #write}. */
 	public static float partialTick;
@@ -60,6 +68,9 @@ public final class WaterInteraction {
 		double curX;
 		double curZ;
 		double lastY;
+		double distSq;
+		boolean fresh;
+		float width = 0.6F;
 		double airDy;
 		double wakeX;
 		double wakeZ;
@@ -88,18 +99,29 @@ public final class WaterInteraction {
 			clear();
 			return;
 		}
-		localId = mc.player.getUUID();
 		double now = now();
 		SPLASHES.removeIf(e -> now - e.birth() > SPLASH_LIFE);
 		WAKES.removeIf(e -> now - e.birth() > WAKE_LIFE);
 
 		tickId++;
-		for (Player player : level.players()) {
-			if (player.isSpectator() || player.distanceToSqr(mc.player) > MAX_DISTANCE_SQ) {
+		sprayBudget = SPRAY_BUDGET;
+		for (Entity player : level.entitiesForRendering()) {
+			if (!(player instanceof LivingEntity || player instanceof AbstractBoat) || player.isSpectator()
+					|| player.isRemoved() || player.isPassenger()) {
 				continue;
 			}
-			State s = STATES.computeIfAbsent(player.getUUID(), k -> new State());
+			double distSq = player.distanceToSqr(mc.player);
+			if (distSq > MAX_DISTANCE_SQ) {
+				continue;
+			}
+			State s = STATES.computeIfAbsent(player.getUUID(), k -> {
+				State n = new State();
+				n.fresh = true;
+				return n;
+			});
 			s.seen = tickId;
+			s.distSq = distSq;
+			s.width = Math.max(0.4F, player.getBbWidth());
 			double x = player.getX();
 			double z = player.getZ();
 			if (!s.init) {
@@ -121,10 +143,15 @@ public final class WaterInteraction {
 
 			double surface = surfaceHeight(level, player);
 			boolean inWater = !Double.isNaN(surface) && surface - player.getY() < 1.4;
+			if (s.fresh) {
+				s.inWater = inWater;
+				s.fresh = false;
+			}
 			if (inWater) {
 				if (!s.inWater) {
 					float strength = (float) Math.clamp(-s.airDy * 1.6, 0.12, 1.0);
 					addEvent(SPLASHES, SPLASH_SLOTS, new Event(x, z, now, strength));
+					burst(level, s, x, surface, z, strength);
 				}
 				if (speed > 0.015) {
 					double nx = (s.curX - s.prevX) / speed;
@@ -136,6 +163,9 @@ public final class WaterInteraction {
 						s.hx /= len;
 						s.hz /= len;
 					}
+				}
+				if (speed > SPRAY_SPEED && s.distSq < SPRAY_DISTANCE_SQ) {
+					spray(level, s, x, surface, z, speed);
 				}
 				s.speed += (float) (Math.clamp(speed / 0.2, 0.0, 1.0) - s.speed) * 0.35F;
 				s.level = Math.min(1.0F, s.level + 0.25F);
@@ -171,7 +201,7 @@ public final class WaterInteraction {
 	}
 
 	/** Height of the water surface in the column at the player's feet, or NaN when the feet are not in water. */
-	private static double surfaceHeight(ClientLevel level, Player player) {
+	private static double surfaceHeight(ClientLevel level, Entity player) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(
 				(int) Math.floor(player.getX()), (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
 		if (!level.getFluidState(pos).is(FluidTags.WATER)) {
@@ -186,6 +216,46 @@ public final class WaterInteraction {
 		}
 		FluidState fluid = level.getFluidState(pos);
 		return pos.getY() + fluid.getHeight(level, pos);
+	}
+
+	/** Water thrown sideways off the hull of a fast swimmer, boat or mob. */
+	private static void spray(ClientLevel level, State s, double x, double surface, double z, double speed) {
+		Config c = Config.get();
+		if (!c.spray || sprayBudget <= 0) {
+			return;
+		}
+		RandomSource random = level.getRandom();
+		double excess = speed - SPRAY_SPEED;
+		int count = (int) Math.round(Math.clamp((1.0 + excess * 30.0) * c.sprayAmount / 5.0, 1.0, 8.0));
+		double px = -s.hz;
+		double pz = s.hx;
+		double push = Math.min(1.0, speed / 0.3);
+		for (int i = 0; i < count && sprayBudget > 0; i++, sprayBudget--) {
+			double side = random.nextBoolean() ? 1.0 : -1.0;
+			double off = s.width * 0.5 * (0.6 + 0.6 * random.nextDouble());
+			double back = random.nextDouble() * s.width * 0.4;
+			double lateral = side * (0.04 + 0.10 * random.nextDouble() * push);
+			level.addParticle(ParticleTypes.SPLASH,
+					x + px * side * off - s.hx * back, surface + 0.02, z + pz * side * off - s.hz * back,
+					px * lateral + s.hx * speed * 0.6, 0.0, pz * lateral + s.hz * speed * 0.6);
+		}
+	}
+
+	/** Ring of droplets when something lands in the water. */
+	private static void burst(ClientLevel level, State s, double x, double surface, double z, float strength) {
+		Config c = Config.get();
+		if (!c.spray || s.distSq > SPRAY_DISTANCE_SQ) {
+			return;
+		}
+		RandomSource random = level.getRandom();
+		int count = (int) Math.round((4 + strength * 22) * c.sprayAmount / 5.0);
+		for (int i = 0; i < count && sprayBudget > 0; i++, sprayBudget--) {
+			double a = random.nextDouble() * Math.PI * 2.0;
+			double r = s.width * 0.3 * random.nextDouble();
+			double v = (0.03 + 0.10 * random.nextDouble()) * (0.5 + strength);
+			level.addParticle(ParticleTypes.SPLASH, x + Math.cos(a) * r, surface + 0.02, z + Math.sin(a) * r,
+					Math.cos(a) * v, 0.0, Math.sin(a) * v);
+		}
 	}
 
 	/** Positions are wrapped to 1024 blocks, like the world positions in the terrain vertex shaders. */
@@ -209,19 +279,16 @@ public final class WaterInteraction {
 	}
 
 	private static void fill(double now) {
-		int slot = 0;
-		State local = localId == null ? null : STATES.get(localId);
-		if (local != null && local.level > 0.01F) {
-			slot = putSwimmer(slot, local);
+		List<State> active = new ArrayList<>();
+		for (State s : STATES.values()) {
+			if (s.level > 0.01F) {
+				active.add(s);
+			}
 		}
-		for (Map.Entry<UUID, State> entry : STATES.entrySet()) {
-			if (slot >= SWIMMER_SLOTS) {
-				break;
-			}
-			State s = entry.getValue();
-			if (s != local && s.level > 0.01F) {
-				slot = putSwimmer(slot, s);
-			}
+		active.sort((a, b) -> Double.compare(a.distSq, b.distSq));
+		int slot = 0;
+		for (int i = 0; i < active.size() && slot < SWIMMER_SLOTS; i++) {
+			slot = putSwimmer(slot, active.get(i));
 		}
 		for (int i = 0; i < SPLASHES.size() && i < SPLASH_SLOTS; i++) {
 			put(SPLASH_FIRST + i, SPLASHES.get(i), now);

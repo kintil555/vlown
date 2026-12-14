@@ -19,6 +19,8 @@ public final class Config {
 	public volatile int ditherSize = 2;
 	public volatile int foamWidth = 2;
 	public volatile boolean interaction = true;
+	public volatile boolean spray = true;
+	public volatile int sprayAmount = 5;
 
 	public volatile boolean leafSway = true;
 	public volatile int leafStrength = 7;
@@ -59,6 +61,7 @@ public final class Config {
 	private void clamp() {
 		ditherSize = Math.clamp(ditherSize, 1, 8);
 		foamWidth = Math.clamp(foamWidth, 0, 3);
+		sprayAmount = Math.clamp(sprayAmount, 1, 10);
 		leafStrength = Math.clamp(leafStrength, 0, 15);
 		leafSpeed = Math.clamp(leafSpeed, 0, 15);
 		gustCount = Math.clamp(gustCount, 1, 20);
