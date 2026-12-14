@@ -34,7 +34,9 @@ public final class WaterInteraction {
 	/** ivec4 entries holding the packed field: four cells per int, four ints per entry. */
 	public static final int GRID_IVEC4S = N * N / 16;
 	/** Extra vec4-sized entries appended to the Globals block: parameters, grid info and the grid. */
-	public static final int UBO_VEC4S = 2 + GRID_IVEC4S;
+	/** ivec4 entries holding the wave front mask: one bit per cell. */
+	public static final int FRONT_IVEC4S = (N * N + 127) / 128;
+	public static final int UBO_VEC4S = 2 + GRID_IVEC4S + FRONT_IVEC4S;
 
 	private static final float PROPAGATION = 0.95F;
 	private static final float DECAY = 0.5F;
@@ -59,6 +61,12 @@ public final class WaterInteraction {
 	private static final float[][] INITIAL = new float[N + 2][N + 2];
 	private static final boolean[] WATER = new boolean[BLOCKS * BLOCKS];
 	private static final int[] PACKED = new int[GRID_IVEC4S * 4];
+	private static final int[] FRONT = new int[FRONT_IVEC4S * 4];
+	private static final boolean[] DISTURBED = new boolean[N * N];
+	private static final boolean[] DILATED = new boolean[N * N];
+	/** Wave height (before the sigmoid) above which a cell counts as disturbed. */
+	private static final float FRONT_THRESHOLD = 0.3F;
+	private static boolean anyWaves;
 	private static final Map<UUID, State> STATES = new HashMap<>();
 
 	private static ClientLevel lastLevel;
@@ -214,6 +222,8 @@ public final class WaterInteraction {
 			java.util.Arrays.fill(INITIAL[z], 0.0F);
 		}
 		java.util.Arrays.fill(PACKED, 0x80808080);
+		java.util.Arrays.fill(FRONT, 0);
+		anyWaves = false;
 	}
 
 	private static boolean inWindow(double x, double z) {
@@ -342,9 +352,15 @@ public final class WaterInteraction {
 		}
 	}
 
-	/** Packs the wave height of every cell into a byte: the sigmoid of the average of the last three steps. */
+	/**
+	 * Packs the wave height of every cell into a byte (the sigmoid of the average of the last three steps), and the
+	 * front of the waves into one bit per cell: cells at the outer edge of the disturbed water, next to calm water or
+	 * to the shore. The shader draws the continuous foam line of the V and of splashes from it.
+	 */
 	private static void pack() {
 		java.util.Arrays.fill(PACKED, 0);
+		java.util.Arrays.fill(FRONT, 0);
+		boolean any = false;
 		for (int z = 0; z < N; z++) {
 			for (int x = 0; x < N; x++) {
 				float avg = (u0[z + 1][x + 1] + u1[z + 1][x + 1] + u2[z + 1][x + 1]) / 3.0F;
@@ -352,8 +368,44 @@ public final class WaterInteraction {
 				int b = Math.clamp(Math.round(s * 255.0F), 0, 255);
 				int idx = z * N + x;
 				PACKED[idx >> 2] |= b << (8 * (idx & 3));
+				boolean d = Math.abs(avg) > FRONT_THRESHOLD;
+				DISTURBED[idx] = d;
+				any |= d;
 			}
 		}
+		anyWaves = any;
+		if (!any) {
+			return;
+		}
+		// Closing the gaps where the wave height crosses zero, so the inside of a wake counts as one region.
+		for (int z = 0; z < N; z++) {
+			for (int x = 0; x < N; x++) {
+				DILATED[z * N + x] = anyAround(DISTURBED, x, z, 1, true);
+			}
+		}
+		for (int z = 0; z < N; z++) {
+			for (int x = 0; x < N; x++) {
+				int idx = z * N + x;
+				if (DILATED[idx] && anyAround(DILATED, x, z, 2, false)) {
+					FRONT[idx >> 5] |= 1 << (idx & 31);
+				}
+			}
+		}
+	}
+
+	/** True when a cell within the given radius has the wanted value; cells outside the window count as set. */
+	private static boolean anyAround(boolean[] mask, int x, int z, int radius, boolean wanted) {
+		for (int j = -radius; j <= radius; j++) {
+			for (int i = -radius; i <= radius; i++) {
+				int xx = x + i;
+				int zz = z + j;
+				boolean value = xx < 0 || zz < 0 || xx >= N || zz >= N || mask[zz * N + xx];
+				if (value == wanted) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/** Block y of the top water block in the column at the player's feet, or MIN_VALUE when there is none. */
@@ -430,12 +482,20 @@ public final class WaterInteraction {
 		builder.putVec4(Math.max(1, c.ditherSize), FOAM_WIDTHS[Math.clamp(c.foamWidth, 0, 3)],
 				(float) (now() % 4096.0), 0.0F);
 		boolean on = active && c.interaction && lastLevel != null;
-		builder.putVec4(Math.floorMod(originX, 1024), Math.floorMod(originZ, 1024), on ? 1.0F : 0.0F, 0.0F);
+		builder.putVec4(Math.floorMod(originX, 1024), Math.floorMod(originZ, 1024), on ? 1.0F : 0.0F,
+				on && anyWaves ? 1.0F : 0.0F);
 		for (int i = 0; i < GRID_IVEC4S; i++) {
 			if (on) {
 				builder.putIVec4(PACKED[i * 4], PACKED[i * 4 + 1], PACKED[i * 4 + 2], PACKED[i * 4 + 3]);
 			} else {
 				builder.putIVec4(0x80808080, 0x80808080, 0x80808080, 0x80808080);
+			}
+		}
+		for (int i = 0; i < FRONT_IVEC4S; i++) {
+			if (on) {
+				builder.putIVec4(FRONT[i * 4], FRONT[i * 4 + 1], FRONT[i * 4 + 2], FRONT[i * 4 + 3]);
+			} else {
+				builder.putIVec4(0, 0, 0, 0);
 			}
 		}
 	}
