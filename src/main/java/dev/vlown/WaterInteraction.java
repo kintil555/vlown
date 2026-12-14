@@ -1,114 +1,158 @@
 package dev.vlown;
 
+import com.mojang.blaze3d.buffers.Std140Builder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.data.AtlasIds;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.FluidState;
 
-/** Client side water interaction: entry waves, a foam collar around swimmers and a widening wake. */
+/**
+ * Tracks swimmers, entry splashes and wake points on the client and writes them into the extended Globals uniform
+ * block, where the water shader draws the waves and foam procedurally.
+ */
 public final class WaterInteraction {
+	/** Ripple slots in the Globals block: 0-3 swimmers, 4-9 splashes, 10-31 wake points. */
+	public static final int SLOTS = 32;
+	/** Extra vec4 entries appended to the Globals block: one parameter vec4 plus the slots. */
+	public static final int UBO_VEC4S = 1 + SLOTS;
+
+	private static final int SWIMMER_SLOTS = 4;
+	private static final int SPLASH_FIRST = 4;
+	private static final int SPLASH_SLOTS = 6;
+	private static final int WAKE_FIRST = 10;
+	private static final int WAKE_SLOTS = SLOTS - WAKE_FIRST;
+	private static final double SPLASH_LIFE = 1.8;
+	private static final double WAKE_LIFE = 2.0;
+	private static final double WAKE_SPACING = 0.2;
 	private static final double MAX_DISTANCE_SQ = 48.0 * 48.0;
-	private static final float LIFT = 0.02F;
+	private static final float[] FOAM_WIDTHS = {0.40F, 0.50F, 0.60F, 0.72F};
+	private static final long START = System.nanoTime();
+
 	private static final Map<UUID, State> STATES = new HashMap<>();
-	private static final List<Delayed> DELAYED = new ArrayList<>();
+	private static final List<Event> SPLASHES = new ArrayList<>();
+	private static final List<Event> WAKES = new ArrayList<>();
+	private static final float[] DATA = new float[SLOTS * 4];
 	private static ClientLevel lastLevel;
+	private static UUID localId;
+	private static int tickId;
+
+	/** Partial tick of the frame being rendered, set by the Globals mixin before {@link #write}. */
+	public static float partialTick;
+
+	private record Event(double x, double z, double birth, float strength) {
+	}
 
 	private static final class State {
 		boolean init;
 		boolean inWater;
-		double lastX;
+		int seen;
+		double prevX;
+		double prevZ;
+		double curX;
+		double curZ;
 		double lastY;
-		double lastZ;
 		double airDy;
-	}
-
-	private static final class Delayed {
-		final double x;
-		final double y;
-		final double z;
-		final float reach;
-		int delay;
-
-		Delayed(double x, double y, double z, float reach, int delay) {
-			this.x = x;
-			this.y = y;
-			this.z = z;
-			this.reach = reach;
-			this.delay = delay;
-		}
+		double wakeX;
+		double wakeZ;
+		float level;
+		float speed;
 	}
 
 	private WaterInteraction() {
 	}
 
+	private static double now() {
+		return (System.nanoTime() - START) / 1.0e9;
+	}
+
+	/** Client tick: detects entering the water, and records the wake. */
 	public static void tick(Minecraft mc) {
 		ClientLevel level = mc.level;
 		if (level != lastLevel) {
-			STATES.clear();
-			DELAYED.clear();
+			clear();
 			lastLevel = level;
 		}
-		if (level == null || mc.player == null || mc.isPaused() || !Config.get().interaction) {
+		if (level == null || mc.player == null || !Config.get().interaction) {
+			clear();
 			return;
 		}
-		var atlas = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES);
-		TextureAtlasSprite ring = atlas.getSprite(VlownClient.id("ripple"));
-		TextureAtlasSprite puff = atlas.getSprite(VlownClient.id("foam"));
-		RandomSource random = level.getRandom();
+		localId = mc.player.getUUID();
+		double now = now();
+		SPLASHES.removeIf(e -> now - e.birth() > SPLASH_LIFE);
+		WAKES.removeIf(e -> now - e.birth() > WAKE_LIFE);
 
-		for (Iterator<Delayed> it = DELAYED.iterator(); it.hasNext();) {
-			Delayed d = it.next();
-			if (--d.delay <= 0) {
-				ring(mc, ring, d.x, d.y, d.z, d.reach);
-				it.remove();
-			}
-		}
-
-		long time = level.getGameTime();
+		tickId++;
 		for (Player player : level.players()) {
 			if (player.isSpectator() || player.distanceToSqr(mc.player) > MAX_DISTANCE_SQ) {
-				STATES.remove(player.getUUID());
 				continue;
 			}
 			State s = STATES.computeIfAbsent(player.getUUID(), k -> new State());
-			double dx = s.init ? player.getX() - s.lastX : 0.0;
-			double dy = s.init ? player.getY() - s.lastY : 0.0;
-			double dz = s.init ? player.getZ() - s.lastZ : 0.0;
-			s.lastX = player.getX();
+			s.seen = tickId;
+			double x = player.getX();
+			double z = player.getZ();
+			if (!s.init) {
+				s.init = true;
+				s.prevX = x;
+				s.prevZ = z;
+				s.wakeX = x;
+				s.wakeZ = z;
+				s.lastY = player.getY();
+			} else {
+				s.prevX = s.curX;
+				s.prevZ = s.curZ;
+			}
+			s.curX = x;
+			s.curZ = z;
+			double dy = player.getY() - s.lastY;
 			s.lastY = player.getY();
-			s.lastZ = player.getZ();
-			s.init = true;
+			double speed = Math.sqrt((s.curX - s.prevX) * (s.curX - s.prevX) + (s.curZ - s.prevZ) * (s.curZ - s.prevZ));
 
 			double surface = surfaceHeight(level, player);
 			boolean inWater = !Double.isNaN(surface) && surface - player.getY() < 1.4;
 			if (inWater) {
-				double y = surface + LIFT;
 				if (!s.inWater) {
-					splash(mc, ring, puff, random, player, y, (float) Math.clamp(-s.airDy, 0.0, 1.0));
+					float strength = (float) Math.clamp(-s.airDy * 1.6, 0.12, 1.0);
+					addEvent(SPLASHES, SPLASH_SLOTS, new Event(x, z, now, strength));
 				}
-				collar(mc, puff, random, player, y, time);
-				double speed = Math.sqrt(dx * dx + dz * dz);
-				if (speed > 0.03) {
-					wake(mc, puff, player, y, dx / speed, dz / speed, speed, time);
-				} else if (time % 24 == 0) {
-					ring(mc, ring, player.getX(), y, player.getZ(), 0.9F);
+				s.speed += (float) (Math.clamp(speed / 0.2, 0.0, 1.0) - s.speed) * 0.35F;
+				s.level = Math.min(1.0F, s.level + 0.25F);
+				double mx = x - s.wakeX;
+				double mz = z - s.wakeZ;
+				if (speed > 0.02 && mx * mx + mz * mz >= WAKE_SPACING * WAKE_SPACING) {
+					addEvent(WAKES, WAKE_SLOTS, new Event(x, z, now, 1.0F));
+					s.wakeX = x;
+					s.wakeZ = z;
 				}
 			} else {
 				s.airDy = dy;
+				s.level = Math.max(0.0F, s.level - 0.15F);
+				s.wakeX = x;
+				s.wakeZ = z;
 			}
 			s.inWater = inWater;
+		}
+		STATES.values().removeIf(s -> s.seen != tickId);
+	}
+
+	private static void clear() {
+		STATES.clear();
+		SPLASHES.clear();
+		WAKES.clear();
+	}
+
+	private static void addEvent(List<Event> list, int max, Event event) {
+		list.add(0, event);
+		while (list.size() > max) {
+			list.remove(list.size() - 1);
 		}
 	}
 
@@ -130,66 +174,63 @@ public final class WaterInteraction {
 		return pos.getY() + fluid.getHeight(level, pos);
 	}
 
-	/** Waves on entering the water: stronger and wider the faster the fall, plus foam thrown outward. */
-	private static void splash(Minecraft mc, TextureAtlasSprite ring, TextureAtlasSprite puff, RandomSource random,
-			Player player, double y, float strength) {
-		double x = player.getX();
-		double z = player.getZ();
-		float reach = 1.3F + strength * 2.2F;
-		ring(mc, ring, x, y, z, reach);
-		if (strength > 0.15F) {
-			DELAYED.add(new Delayed(x, y, z, reach * 0.8F, 5));
-			DELAYED.add(new Delayed(x, y, z, reach * 0.6F, 10));
+	/** Positions are wrapped to 1024 blocks, like the world positions in the terrain vertex shaders. */
+	private static float wrap(double v) {
+		return (float) (((v % 1024.0) + 1024.0) % 1024.0);
+	}
+
+	/** Appends the Vlown part of the Globals block. Always writes the full size so the layout never changes. */
+	public static void write(Std140Builder builder) {
+		Config c = Config.get();
+		double now = now();
+		builder.putVec4(Math.max(1, c.ditherSize), FOAM_WIDTHS[Math.clamp(c.foamWidth, 0, 3)],
+				(float) (now % 4096.0), 0.0F);
+		Arrays.fill(DATA, 0.0F);
+		if (c.interaction && lastLevel != null) {
+			fill(now);
 		}
-		int count = 6 + (int) (strength * 10.0F);
-		for (int i = 0; i < count; i++) {
-			double angle = Math.PI * 2.0 * i / count + random.nextDouble() * 0.4;
-			double speed = 0.03 + random.nextDouble() * 0.05 * (0.5 + strength);
-			double cos = Math.cos(angle);
-			double sin = Math.sin(angle);
-			float size = 0.10F + random.nextFloat() * 0.06F;
-			mc.particleEngine.add(new WaterFoamParticle(mc.level, x + cos * 0.3, y, z + sin * 0.3, puff,
-					size, size * 1.5F, 14 + random.nextInt(10), 0.9F, cos * speed, sin * speed, 0.9F));
+		for (int i = 0; i < SLOTS; i++) {
+			builder.putVec4(DATA[i * 4], DATA[i * 4 + 1], DATA[i * 4 + 2], DATA[i * 4 + 3]);
 		}
 	}
 
-	/** Small foam dots drifting away from the swimmer's body. */
-	private static void collar(Minecraft mc, TextureAtlasSprite puff, RandomSource random, Player player, double y,
-			long time) {
-		if (time % 3 != 0) {
-			return;
+	private static void fill(double now) {
+		int slot = 0;
+		State local = localId == null ? null : STATES.get(localId);
+		if (local != null && local.level > 0.01F) {
+			slot = putSwimmer(slot, local);
 		}
-		double radius = player.getBbWidth() * 0.5 + 0.08;
-		for (int i = 0; i < 2; i++) {
-			double angle = random.nextDouble() * Math.PI * 2.0;
-			double r = radius + random.nextDouble() * 0.2;
-			double cos = Math.cos(angle);
-			double sin = Math.sin(angle);
-			float size = 0.07F + random.nextFloat() * 0.04F;
-			mc.particleEngine.add(new WaterFoamParticle(mc.level, player.getX() + cos * r, y, player.getZ() + sin * r,
-					puff, size, size * 1.4F, 12 + random.nextInt(8), 0.8F, cos * 0.008, sin * 0.008, 0.95F));
+		for (Map.Entry<UUID, State> entry : STATES.entrySet()) {
+			if (slot >= SWIMMER_SLOTS) {
+				break;
+			}
+			State s = entry.getValue();
+			if (s != local && s.level > 0.01F) {
+				slot = putSwimmer(slot, s);
+			}
 		}
-	}
-
-	/** Foam left behind a moving swimmer. Side puffs drift outward and slow down, so the trail widens gently. */
-	private static void wake(Minecraft mc, TextureAtlasSprite puff, Player player, double y, double nx, double nz,
-			double speed, long time) {
-		if (speed <= 0.15 && time % 2 != 0) {
-			return;
+		for (int i = 0; i < SPLASHES.size() && i < SPLASH_SLOTS; i++) {
+			put(SPLASH_FIRST + i, SPLASHES.get(i), now);
 		}
-		double bx = player.getX() - nx * player.getBbWidth() * 0.5;
-		double bz = player.getZ() - nz * player.getBbWidth() * 0.5;
-		double px = -nz;
-		double pz = nx;
-		mc.particleEngine.add(new WaterFoamParticle(mc.level, bx, y, bz, puff, 0.14F, 0.22F, 26, 0.75F, 0.0, 0.0, 1.0F));
-		for (int side = -1; side <= 1; side += 2) {
-			mc.particleEngine.add(new WaterFoamParticle(mc.level, bx + px * 0.16 * side, y, bz + pz * 0.16 * side, puff,
-					0.10F, 0.18F, 28, 0.7F, px * 0.016 * side, pz * 0.016 * side, 0.92F));
+		for (int i = 0; i < WAKES.size() && i < WAKE_SLOTS; i++) {
+			put(WAKE_FIRST + i, WAKES.get(i), now);
 		}
 	}
 
-	private static void ring(Minecraft mc, TextureAtlasSprite ring, double x, double y, double z, float reach) {
-		mc.particleEngine.add(new WaterFoamParticle(mc.level, x, y, z, ring, Math.min(0.3F, reach * 0.3F), reach, 22,
-				0.85F, 0.0, 0.0, 1.0F));
+	private static int putSwimmer(int slot, State s) {
+		double x = s.prevX + (s.curX - s.prevX) * partialTick;
+		double z = s.prevZ + (s.curZ - s.prevZ) * partialTick;
+		DATA[slot * 4] = wrap(x);
+		DATA[slot * 4 + 1] = wrap(z);
+		DATA[slot * 4 + 2] = 0.0F;
+		DATA[slot * 4 + 3] = Math.max(0.02F, s.level * (0.3F + 0.7F * s.speed));
+		return slot + 1;
+	}
+
+	private static void put(int slot, Event e, double now) {
+		DATA[slot * 4] = wrap(e.x());
+		DATA[slot * 4 + 1] = wrap(e.z());
+		DATA[slot * 4 + 2] = (float) (now - e.birth());
+		DATA[slot * 4 + 3] = e.strength();
 	}
 }

@@ -35,7 +35,7 @@ abstract class DefaultFluidRendererMixin {
 	private void vlown$begin(LevelSlice level, BlockState blockState, FluidState fluidState, BlockPos blockPos,
 			BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material,
 			ColorProvider<FluidState> colorProvider, FluidModel model, CallbackInfo ci) {
-		vlown$water = fluidState.is(FluidTags.WATER) ? MeshFlags.water(MeshFlags.shoreMask(level, blockPos)) : 0;
+		vlown$water = fluidState.is(FluidTags.WATER) ? MeshFlags.water(MeshFlags.shoreCorners(level, blockPos)) : 0;
 	}
 
 	@Inject(method = "updateQuad", at = @At("HEAD"))

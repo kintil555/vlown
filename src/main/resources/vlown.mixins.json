@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "FluidRendererMixin",
+    "GlobalSettingsUniformMixin",
     "LevelExtractorMixin",
     "ModelBlockRendererMixin",
     "SectionBufferBuilderMixin"

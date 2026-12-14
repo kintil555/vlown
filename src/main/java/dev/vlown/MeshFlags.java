@@ -7,8 +7,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Per-face data stored in the two unused bytes of the 26.4 terrain vertex.
- * type byte: bits 0-1 type, bits 2-4 dither size - 1, bits 5-6 foam width.
- * data byte: water = foam edge mask; leaves = strength (high nibble) and speed (low nibble).
+ * type byte: bits 0-1 type; for water bits 2-5 hold the top four bits of the corner data.
+ * data byte: water = shore distance of the four face corners, 3 bits each (12 bits with the type byte bits);
+ * leaves = strength (high nibble) and speed (low nibble).
+ * Dither size and foam width are not stored here; they reach the shaders through the Globals block.
  * The terrain shaders (vanilla and Sodium) decode the same layout.
  */
 public final class MeshFlags {
@@ -19,26 +21,53 @@ public final class MeshFlags {
 	/** Value for the face being meshed on this thread: low byte type, next byte data. 0 means none. */
 	public static final ThreadLocal<int[]> CURRENT = ThreadLocal.withInitial(() -> new int[1]);
 
-	/** Sides N, S, W, E then corners NW, NE, SW, SE. */
-	private static final int[][] NEIGHBORS = {
-			{0, -1}, {0, 1}, {-1, 0}, {1, 0}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}
-	};
-
 	private MeshFlags() {
 	}
 
-	/** Bit i is set when the i-th horizontal neighbour is solid; the order matches water.glsl. */
-	public static int shoreMask(BlockAndTintGetter level, BlockPos pos) {
-		int mask = 0;
+	/**
+	 * Distance from each corner of the block's top face to the nearest solid block at the same height, 3 bits per
+	 * corner in the order (0,0), (1,0), (0,1), (1,1) as x then z, where 7 is touching and 0 is 2 blocks or more.
+	 * Neighbouring faces share corners, so the foam is continuous across blocks.
+	 */
+	public static int shoreCorners(BlockAndTintGetter level, BlockPos pos) {
+		boolean[] solid = new boolean[25];
+		boolean any = false;
 		BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
-		for (int i = 0; i < NEIGHBORS.length; i++) {
-			neighbor.setWithOffset(pos, NEIGHBORS[i][0], 0, NEIGHBORS[i][1]);
-			BlockState other = level.getBlockState(neighbor);
-			if (!other.getFluidState().is(FluidTags.WATER) && !other.getCollisionShape(level, neighbor).isEmpty()) {
-				mask |= 1 << i;
+		for (int dz = -2; dz <= 2; dz++) {
+			for (int dx = -2; dx <= 2; dx++) {
+				if (dx == 0 && dz == 0) {
+					continue;
+				}
+				neighbor.setWithOffset(pos, dx, 0, dz);
+				BlockState other = level.getBlockState(neighbor);
+				if (!other.getFluidState().is(FluidTags.WATER) && !other.getCollisionShape(level, neighbor).isEmpty()) {
+					solid[(dz + 2) * 5 + dx + 2] = true;
+					any = true;
+				}
 			}
 		}
-		return mask;
+		if (!any) {
+			return 0;
+		}
+		int bits = 0;
+		for (int cz = 0; cz < 2; cz++) {
+			for (int cx = 0; cx < 2; cx++) {
+				double best = 2.0;
+				for (int gz = -2; gz <= 2; gz++) {
+					for (int gx = -2; gx <= 2; gx++) {
+						if (!solid[(gz + 2) * 5 + gx + 2]) {
+							continue;
+						}
+						int ddx = gx >= cx ? gx - cx : cx - gx - 1;
+						int ddz = gz >= cz ? gz - cz : cz - gz - 1;
+						best = Math.min(best, Math.sqrt(ddx * ddx + ddz * ddz));
+					}
+				}
+				int q = Math.max(0, 7 - (int) Math.floor(best * 4.0 + 0.5));
+				bits |= q << 3 * (cx + 2 * cz);
+			}
+		}
+		return bits;
 	}
 
 	public static int leaves() {
@@ -49,14 +78,10 @@ public final class MeshFlags {
 		return LEAVES | (c.leafStrength << 4 | c.leafSpeed) << 8;
 	}
 
-	public static int water(int edgeMask) {
+	public static int water(int corners) {
 		Config c = Config.get();
-		if (!c.toonWater && !c.foam) {
-			return 0;
-		}
-		int mask = c.foam ? edgeMask : 0;
+		int bits = c.foam ? corners : 0;
 		int type = c.toonWater ? WATER_TOON : WATER_PLAIN;
-		int typeByte = type | (c.ditherSize - 1) << 2 | c.foamWidth << 5;
-		return typeByte | mask << 8;
+		return type | (bits >> 8 & 0xF) << 2 | (bits & 0xFF) << 8;
 	}
 }
