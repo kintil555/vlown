@@ -66,6 +66,8 @@ public final class WaterInteraction {
 	private static final boolean[] DILATED = new boolean[N * N];
 	/** Wave height (before the sigmoid) above which a cell counts as disturbed. */
 	private static final float FRONT_THRESHOLD = 0.3F;
+	/** Cells along the window border over which waves fade out. */
+	private static final int EDGE_FADE = 12;
 	private static boolean anyWaves;
 	private static final Map<UUID, State> STATES = new HashMap<>();
 
@@ -364,6 +366,8 @@ public final class WaterInteraction {
 		for (int z = 0; z < N; z++) {
 			for (int x = 0; x < N; x++) {
 				float avg = (u0[z + 1][x + 1] + u1[z + 1][x + 1] + u2[z + 1][x + 1]) / 3.0F;
+				// Waves fade out towards the window border instead of being cut off in a straight line.
+				avg *= Math.min(1.0F, edgeDistance(x, z) / (float) EDGE_FADE);
 				float s = 1.0F / (1.0F + (float) Math.exp(-0.1F * avg));
 				int b = Math.clamp(Math.round(s * 255.0F), 0, 255);
 				int idx = z * N + x;
@@ -386,20 +390,25 @@ public final class WaterInteraction {
 		for (int z = 0; z < N; z++) {
 			for (int x = 0; x < N; x++) {
 				int idx = z * N + x;
-				if (DILATED[idx] && anyAround(DILATED, x, z, 2, false)) {
+				if (edgeDistance(x, z) >= EDGE_FADE && DILATED[idx] && anyAround(DILATED, x, z, 2, false)) {
 					FRONT[idx >> 5] |= 1 << (idx & 31);
 				}
 			}
 		}
 	}
 
-	/** True when a cell within the given radius has the wanted value; cells outside the window count as set. */
+	private static int edgeDistance(int x, int z) {
+		return Math.min(Math.min(x, z), Math.min(N - 1 - x, N - 1 - z));
+	}
+
+	/** True when a cell within the given radius has the wanted value; cells outside the window never match. */
 	private static boolean anyAround(boolean[] mask, int x, int z, int radius, boolean wanted) {
 		for (int j = -radius; j <= radius; j++) {
 			for (int i = -radius; i <= radius; i++) {
 				int xx = x + i;
 				int zz = z + j;
-				boolean value = xx < 0 || zz < 0 || xx >= N || zz >= N || mask[zz * N + xx];
+				// Outside the window never matches, so the window border is not mistaken for the edge of a wake.
+				boolean value = xx < 0 || zz < 0 || xx >= N || zz >= N ? !wanted : mask[zz * N + xx];
 				if (value == wanted) {
 					return true;
 				}
