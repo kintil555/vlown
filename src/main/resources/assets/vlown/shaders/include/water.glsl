@@ -9,11 +9,9 @@ float vlownBayer4(vec2 p) {
     return vlownBayer2(p * 0.5) * 0.25 + vlownBayer2(p) + 0.03125;
 }
 
-// 4x4 clustered-dot threshold in (0, 1): grows round dots, so it looks different from the Bayer foam.
-float vlownCluster4(vec2 p) {
-    const float M[16] = float[16](12.0, 5.0, 6.0, 13.0, 4.0, 0.0, 1.0, 7.0, 11.0, 3.0, 2.0, 8.0, 15.0, 10.0, 9.0, 14.0);
-    ivec2 i = ivec2(floor(p)) & 3;
-    return (M[i.y * 4 + i.x] + 0.5) / 16.0;
+// Interleaved gradient noise: scatters sparse dots without rows, unlike the Bayer foam.
+float vlownScatter(vec2 p) {
+    return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
 }
 
 // Integer hash, so noise stays clean at any coordinate (no sin() precision artifacts).
@@ -249,7 +247,7 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
 
         // A thin solid strip against the block side with a short dotted fringe.
         float core = 1.0 - smoothstep(reach * 0.65, reach, d);
-        float speckle = (1.0 - smoothstep(reach, reach * 1.5, d)) * 0.3
+        float speckle = (1.0 - smoothstep(reach * 1.4, reach * 2.2, d)) * 0.3
             * (0.6 + 0.8 * vlownNoise(wp * 6.0 + flow * 3.0));
         // Third band: a light blue wash from the white strip out to a wavy edge, with no gap in between. The waves of
         // that edge travel along the coast while it washes in and out.
@@ -258,16 +256,16 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
             + (vlownNoise(wp * 2.6 + flow * 5.0) - 0.5);
         float washAt = width * (2.1 + 0.5 * lap + 0.45 * ripple);
         float half3 = width * (0.42 + 0.16 * vlownNoise(wp * 3.0 - flow * 6.0));
-        float outer = max(washAt + half3, reach * 1.4);
-        // Densest where it meets the white strip, thinning towards the outer edge.
-        float wash = (1.0 - smoothstep(outer - half3 * 0.6, outer, d))
-            * mix(0.85, 0.55, clamp((d - reach) / max(outer - reach, 0.001), 0.0, 1.0));
+        // Kept under one block, because only the water blocks next to the shore draw foam.
+        float outer = min(max(washAt + half3 + width * 0.8, reach * 2.8), 0.98);
+        // A sparse, even 15 percent from the white strip to the outer edge.
+        float wash = (1.0 - smoothstep(outer - half3 * 0.3, outer, d)) * 0.15;
         float density = max(core, speckle);
         density = max(density, energy * (1.0 - smoothstep(0.0, reach * 1.6, d)) * 0.8);
 
         if (step(threshold, density) > 0.5) {
             color = vec4(vlownFoamColor(tint, light), 0.95);
-        } else if (step(vlownCluster4(gl_FragCoord.xy / cell), wash) > 0.5) {
+        } else if (step(vlownScatter(gl_FragCoord.xy / cell), wash) > 0.5) {
             color = vec4(vlownWashColor(tint, light), max(color.a, 0.88));
         }
     }
