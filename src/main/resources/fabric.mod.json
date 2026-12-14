@@ -6,12 +6,12 @@
   "description": "Toon water foam, swaying leaves and breeze lines.",
   "environment": "client",
   "entrypoints": { "client": ["dev.vlown.VlownClient"] },
-  "mixins": ["vlown.mixins.json"],
+  "mixins": ["vlown.mixins.json", "vlown.sodium.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.4",
     "java": ">=25",
     "fabric-api": "*"
   },
-  "breaks": { "sodium": "*" }
+  "breaks": { "sodium": ["<0.9.4", ">=0.10.0"] }
 }

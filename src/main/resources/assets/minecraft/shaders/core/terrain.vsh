@@ -6,6 +6,7 @@
 #include <minecraft:projection.glsl>
 #include <minecraft:sample_lightmap.glsl>
 #include <minecraft:terrainglobals.glsl>
+#include <vlown:sway.glsl>
 #ifndef MULTIDRAW_TERRAIN
     #include <minecraft:chunksection.glsl>
 #endif
@@ -104,14 +105,7 @@ void main() {
     vlownLocal = vertexData.vlownLocal;
     vlownWorld = world.xz;
     if ((vertexData.vlownType & 3u) == 1u) {
-        float strength = float(vertexData.vlownData >> 4u) / 15.0 * 0.13;
-        float t = GameTime * 1200.0 * (0.5 + float(vertexData.vlownData & 15u) * 0.22);
-        float gust = 0.65 + 0.35 * sin(t * 0.37 + (world.x + world.z) * 0.11);
-        // Depends only on world position, so neighbouring leaf faces stay joined.
-        pos += strength * gust * vec3(
-            sin(t + world.x * 1.3 + world.z * 0.7 + world.y * 0.9),
-            0.4 * sin(t * 1.6 + world.x * 0.8 + world.z * 1.9),
-            0.7 * cos(t * 0.8 + world.z * 1.1 + world.y * 1.3));
+        pos += vlownSway(world, vertexData.vlownData);
     }
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 

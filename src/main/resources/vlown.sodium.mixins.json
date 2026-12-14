@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "dev.vlown.sodium.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "dev.vlown.sodium.SodiumMixinPlugin",
+  "client": [
+    "BlockRendererMixin",
+    "ChunkMeshBufferBuilderMixin",
+    "CompactChunkVertexMixin",
+    "DefaultChunkRendererMixin",
+    "DefaultFluidRendererMixin",
+    "SodiumTerrainPipelinesMixin",
+    "TranslucentGeometryCollectorMixin",
+    "VertexMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
