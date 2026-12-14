@@ -1,6 +1,6 @@
 # Vlown (Fabric 26.4)
 
-Toon water with three-band animated shore foam that reacts to waves (wakes and splashes push, fuse and shift it), procedural swim waves from players, mobs and boats that blend into the water with animated foam lines on the edges of the V, spray particles when something moves fast, foam collar and wake, shaded with a screen-space Bayer dither, swaying leaves, breeze lines.
+Toon water with three-band animated shore foam that reacts to waves (wakes and splashes push, fuse and shift it), procedural swim waves from players, mobs and boats that blend into the water with animated foam lines on the edges of the V, spray particles when something moves fast, foam collar and wake, shaded with a screen-space Bayer dither, swaying leaves, plants, vines, hanging lanterns, signs and bells that bend downwind, breeze lines.
 
 - Press **O** to open settings. Water and leaf changes apply when the screen closes.
 - Requires Fabric API. Works with or without Sodium 0.9.4.

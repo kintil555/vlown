@@ -52,6 +52,7 @@ struct VertexData {
     uint vlownType;
     uint vlownData;
     vec2 vlownLocal;
+    float vlownY;
 };
 
 VertexData decodeVertex(usamplerBuffer vertexBuffer, ivec2 vertexBufferOffsets, int vertexID) {
@@ -90,7 +91,7 @@ VertexData decodeVertex(usamplerBuffer vertexBuffer, ivec2 vertexBufferOffsets, 
     vec2 UV0 = vec2(bakedPackedData1.w, uv0V);
 
     return VertexData(position, color, UV0, UV2,
-        (packedData1.x >> 24u) & 0xFFu, packedData1.y & 0xFFu, bakedPackedData1.xz);
+        (packedData1.x >> 24u) & 0xFFu, packedData1.y & 0xFFu, bakedPackedData1.xz, bakedPackedData1.y);
 }
 
 void main() {
@@ -105,7 +106,7 @@ void main() {
     vlownLocal = vertexData.vlownLocal;
     vlownWorld = world.xz;
     if ((vertexData.vlownType & 3u) == 1u) {
-        pos += vlownSway(world, vertexData.vlownData);
+        pos += vlownSway(world, vlownType, vlownData, vlownHeight(vlownType, vertexData.vlownY));
     }
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 

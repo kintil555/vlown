@@ -26,6 +26,8 @@ public final class Config {
 	public volatile int leafStrength = 7;
 	public volatile int leafSpeed = 6;
 
+	public volatile boolean plantSway = true;
+
 	public volatile boolean gusts = true;
 	public volatile int gustCount = 8;
 	public volatile int gustLength = 5;

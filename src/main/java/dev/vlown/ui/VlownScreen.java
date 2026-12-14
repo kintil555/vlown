@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 public final class VlownScreen extends Screen {
 	private static final int PANEL_WIDTH = 240;
 	private static final int PANEL_HEIGHT = 258;
-	private static final String[] TABS = {"Water", "Leaves", "Wind"};
+	private static final String[] TABS = {"Water", "Plants", "Wind"};
 	private static int tab;
 
 	private boolean meshDirty;
@@ -53,6 +53,7 @@ public final class VlownScreen extends Screen {
 			}
 			case 1 -> {
 				toggle("Leaf sway", () -> c.leafSway, () -> c.leafSway = !c.leafSway, true);
+				toggle("Plants and hanging blocks", () -> c.plantSway, () -> c.plantSway = !c.plantSway, true);
 				slider(0, 15, c.leafStrength, v -> "Strength: " + v, v -> c.leafStrength = v, true);
 				slider(0, 15, c.leafSpeed, v -> "Speed: " + v, v -> c.leafSpeed = v, true);
 			}

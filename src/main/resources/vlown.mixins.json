@@ -7,7 +7,11 @@
     "GlobalSettingsUniformMixin",
     "LevelExtractorMixin",
     "ModelBlockRendererMixin",
-    "SectionBufferBuilderMixin"
+    "SectionBufferBuilderMixin",
+    "AbstractSignRendererMixin",
+    "BellRendererMixin"
   ],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

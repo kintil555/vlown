@@ -7,9 +7,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Per-face data stored in the two unused bytes of the 26.4 terrain vertex.
- * type byte: bits 0-1 type; for water bits 2-5 are unused.
+ * type byte: bits 0-1 type; for wind sway bits 2-3 are the kind and bits 4-6 the column depth (see Sway).
  * data byte: water = one bit per solid neighbour;
- * leaves = strength (high nibble) and speed (low nibble).
+ * sway = strength (high nibble) and speed (low nibble).
  * Dither size and foam width are not stored here; they reach the shaders through the Globals block.
  * The terrain shaders (vanilla and Sodium) decode the same layout.
  */
@@ -18,8 +18,11 @@ public final class MeshFlags {
 	public static final int WATER_TOON = 2;
 	public static final int WATER_PLAIN = 3;
 
-	/** Value for the face being meshed on this thread: low byte type, next byte data. 0 means none. */
-	public static final ThreadLocal<int[]> CURRENT = ThreadLocal.withInitial(() -> new int[1]);
+	/**
+	 * [0] = value for the face being meshed on this thread: low byte type, next byte data, 0 means none.
+	 * [1] = float bits of the block's Y in the section, used by the Sodium path.
+	 */
+	public static final ThreadLocal<int[]> CURRENT = ThreadLocal.withInitial(() -> new int[2]);
 
 	private static final int[][] NEIGHBORS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
 
@@ -41,14 +44,6 @@ public final class MeshFlags {
 			}
 		}
 		return bits;
-	}
-
-	public static int leaves() {
-		Config c = Config.get();
-		if (!c.leafSway) {
-			return 0;
-		}
-		return LEAVES | (c.leafStrength << 4 | c.leafSpeed) << 8;
 	}
 
 	public static int water(int neighbors) {
