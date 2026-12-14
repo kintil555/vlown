@@ -1,6 +1,6 @@
 # Vlown (Fabric 26.4)
 
-Toon water with soft shore foam and light bands, shaded with a screen-space Bayer dither, swaying leaves, breeze lines.
+Toon water with three-band shore foam (wide, half, hairline), light bands, swim waves/foam/wake, shaded with a screen-space Bayer dither, swaying leaves, breeze lines.
 
 - Press **O** to open settings. Water and leaf changes apply when the screen closes.
 - Requires Fabric API. Works with or without Sodium 0.9.4.

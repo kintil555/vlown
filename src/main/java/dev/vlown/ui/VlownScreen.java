@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 
 public final class VlownScreen extends Screen {
 	private static final int PANEL_WIDTH = 240;
-	private static final int PANEL_HEIGHT = 190;
+	private static final int PANEL_HEIGHT = 214;
 	private static final String[] TABS = {"Water", "Leaves", "Wind"};
 	private static int tab;
 
@@ -48,6 +48,7 @@ public final class VlownScreen extends Screen {
 				toggle("Light bands", () -> c.lightBands, () -> c.lightBands = !c.lightBands, true);
 				slider(1, 8, c.ditherSize, v -> "Dither size: " + v, v -> c.ditherSize = v, true);
 				slider(0, 3, c.foamWidth, v -> "Foam width: " + (v + 1), v -> c.foamWidth = v, true);
+				toggle("Water interaction", () -> c.interaction, () -> c.interaction = !c.interaction, false);
 			}
 			case 1 -> {
 				toggle("Leaf sway", () -> c.leafSway, () -> c.leafSway = !c.leafSway, true);

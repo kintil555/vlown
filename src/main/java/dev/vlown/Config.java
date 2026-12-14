@@ -19,6 +19,7 @@ public final class Config {
 	public volatile boolean lightBands = true;
 	public volatile int ditherSize = 2;
 	public volatile int foamWidth = 2;
+	public volatile boolean interaction = true;
 
 	public volatile boolean leafSway = true;
 	public volatile int leafStrength = 7;

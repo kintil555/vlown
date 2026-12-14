@@ -62,16 +62,28 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
 
     if (data != 0u) {
         float widths[4] = float[4](0.65, 0.85, 1.05, 1.25);
-        float d = vlownShoreDistance(faceLocal, data) / widths[(flags >> 5u) & 3u];
-        // Two slow noise layers bend the outer edge like lapping water.
-        d += (vlownNoise(worldPos * 1.7 + vec2(time * 0.30, time * 0.17)) - 0.5) * 0.16
-                + (vlownNoise(worldPos * 4.0 - time * 0.45) - 0.5) * 0.06;
-        // A soft translucent band at the shore inside a fainter, wider halo.
-        float band = (1.0 - smoothstep(0.16, 0.32, d)) * mix(0.78, 0.58, clamp(d / 0.3, 0.0, 1.0));
-        float halo = (1.0 - smoothstep(0.10, 0.68, d)) * 0.36;
-        float foam = vlownDither(max(band, halo), threshold);
-        // Denser foam is brighter, and both follow the light level of the face.
-        vec3 foamColor = vec3(0.92, 0.97, 0.98) * light * (0.82 + 0.18 * foam);
+        float total = widths[(flags >> 5u) & 3u];
+        // Three bands from the shore outward, widths in blocks: a wide one, half of that, then a hairline at 5% of the second.
+        float w1 = total * 0.5;
+        float w2 = w1 * 0.5;
+        float w3 = w2 * 0.05;
+        float e1 = w1;
+        float e2 = w1 + w2;
+        float e3 = e2 + w3;
+        float d = vlownShoreDistance(faceLocal, data);
+        // Two slow noise layers bend the outer edge like lapping water. They shift all bands together.
+        d += (vlownNoise(worldPos * 1.7 + vec2(time * 0.30, time * 0.17)) - 0.5) * 0.10
+                + (vlownNoise(worldPos * 4.0 - time * 0.45) - 0.5) * 0.04;
+        float a1 = (1.0 - smoothstep(e1 - 0.03, e1, d)) * 0.80;
+        float a2 = (1.0 - smoothstep(e2 - 0.03, e2, d)) * 0.52;
+        float soft = vlownDither(max(a1, a2), threshold);
+        // The outer hairline is a 1-bit dither on the same screen grid as everything else, so it reads as dots.
+        float in3 = smoothstep(e2 - 0.004, e2, d) * (1.0 - smoothstep(e3 - 0.004, e3, d));
+        float edge = step(threshold, in3 * 0.6);
+        float foam = max(soft, edge);
+        // Off-white, a little bluer in the middle band, brightest on the hairline; all follow the light level of the face.
+        vec3 base = d < e1 ? vec3(0.90, 0.95, 0.97) : vec3(0.84, 0.93, 0.97);
+        vec3 foamColor = mix(base, vec3(0.98, 1.0, 1.0), edge) * light * (0.82 + 0.18 * foam);
         color = mix(color, vec4(foamColor, 0.92), foam);
     }
     return color;
