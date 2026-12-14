@@ -52,6 +52,18 @@ float vlownShoreDistance(vec2 p, uint bits) {
     return mix(mix(d00, d10, p.x), mix(d01, d11, p.x), p.y);
 }
 
+// Gradient of the shore distance (points away from the shore), length capped at 1.
+vec2 vlownShoreGradient(vec2 p, uint bits) {
+    p = clamp(p, 0.0, 1.0);
+    float d00 = vlownCornerDistance(bits, 0u);
+    float d10 = vlownCornerDistance(bits, 1u);
+    float d01 = vlownCornerDistance(bits, 2u);
+    float d11 = vlownCornerDistance(bits, 3u);
+    vec2 g = vec2(mix(d10 - d00, d11 - d01, p.y), mix(d01 - d00, d11 - d10, p.x));
+    float l = length(g);
+    return l > 1.0 ? g / l : g;
+}
+
 // Rounds a 0..1 value to a few steps, mixing neighbouring steps in a screen-space Bayer pattern.
 float vlownDither(float value, float threshold) {
     const float STEPS = 8.0;
@@ -123,44 +135,84 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
         color.a = max(color.a, 0.74);
     }
 
+    float field = vlownWaveField(worldPos);
+    float dev = field - 0.5;
+
+    // Waves pass under the shore foam: the pattern is carried along the slope of the wave field (push) and the
+    // band swells where the water is moving (energy), so patches fuse and slide.
+    vec2 push = vec2(0.0);
+    float energy = 0.0;
+
     // Four 3-bit corner distances: the data byte plus four bits of the type byte.
     uint corners = data | (((flags >> 2u) & 15u) << 8u);
     if (corners != 0u) {
+        if (VlownGridInfo.z > 0.5) {
+            const float H = 0.25;
+            float fx1 = vlownWaveField(worldPos + vec2(H, 0.0));
+            float fx0 = vlownWaveField(worldPos - vec2(H, 0.0));
+            float fz1 = vlownWaveField(worldPos + vec2(0.0, H));
+            float fz0 = vlownWaveField(worldPos - vec2(0.0, H));
+            push = clamp(-vec2(fx1 - fx0, fz1 - fz0) / (2.0 * H) * 3.0, vec2(-0.45), vec2(0.45));
+            energy = clamp((abs(dev) + abs(fx1 - 0.5) + abs(fx0 - 0.5) + abs(fz1 - 0.5) + abs(fz0 - 0.5)) * 0.2 * 16.0,
+                0.0, 1.0);
+        }
         float width = VlownParams.y;
+        vec2 wp = worldPos - push * 1.2;
         vec2 flow = vec2(time * 0.09, -time * 0.06);
         // The shore line wobbles with slow smooth noise, so it does not follow the block grid.
-        float wobble = (vlownNoise(worldPos * 1.7 + flow) - 0.5) * 0.30
-            + (vlownNoise(worldPos * 4.1 - flow * 1.7) - 0.5) * 0.08;
-        float d = vlownShoreDistance(faceLocal, corners) + wobble;
+        float wobble = (vlownNoise(wp * 1.7 + flow) - 0.5) * 0.30
+            + (vlownNoise(wp * 4.1 - flow * 1.7) - 0.5) * 0.08;
+        float d = max(vlownShoreDistance(faceLocal, corners) + wobble - dot(push, vlownShoreGradient(faceLocal, corners)), 0.0);
 
         // Waves wash up and back. The phase differs along the coast.
-        float phase = vlownNoise(worldPos * 0.8) * 6.2832;
+        float phase = vlownNoise(wp * 0.8) * 6.2832;
         float lap = 0.5 + 0.5 * sin(time * 1.1 + phase);
-        float reach = width * (0.75 + 0.35 * lap);
+        float reach = width * (0.75 + 0.35 * lap) * (1.0 + 0.8 * energy);
 
         // Density is 1 at the shore and falls to 0 outwards. Compared with the Bayer pattern it turns into
         // dots that start solid at the shore and thin out towards open water.
         float core = 1.0 - smoothstep(reach * 0.35, reach, d);
         float speckle = (1.0 - smoothstep(reach * 0.9, reach * 2.0, d)) * 0.4
-            * (0.6 + 0.8 * vlownNoise(worldPos * 6.0 + flow * 3.0));
+            * (0.6 + 0.8 * vlownNoise(wp * 6.0 + flow * 3.0));
         // A thin ragged line follows the wash outward and fades as the wave retreats.
         float washAt = width * (0.9 + 0.7 * lap);
         float wash = (1.0 - smoothstep(0.0, 0.05, abs(d - washAt)))
-            * (1.0 - lap * lap) * (0.5 + 0.5 * vlownNoise(worldPos * 7.0 - flow * 4.0));
+            * (1.0 - lap * lap) * (0.5 + 0.5 * vlownNoise(wp * 7.0 - flow * 4.0));
         float density = max(core, max(speckle, wash * 0.8));
+        density = max(density, energy * (1.0 - smoothstep(0.0, reach * 2.2, d)) * 0.9);
 
         float shore = step(threshold, density);
         vec3 shoreColor = vec3(0.95, 0.98, 1.0) * light * 0.95;
         color = mix(color, vec4(shoreColor, 0.95), shore);
     }
 
-    // Waves from swimmers: the buckets are cut out with the Bayer pattern like the shore foam.
-    float field = vlownWaveField(worldPos);
-    if (abs(field - 0.5) > 0.004) {
+    // Waves from swimmers. The slopes and crests are cut out with the Bayer pattern but only tint the water:
+    // crests lighten it, troughs darken it, so the wake stays part of the surface.
+    if (abs(dev) > 0.004) {
         vec2 bucket = vlownWakeBucket(field);
         if (bucket.x > 0.0 && step(threshold, bucket.x) > 0.5) {
-            vec3 wave = bucket.y > 1.5 ? vec3(1.0) : (bucket.y > 0.5 ? vec3(0.77, 0.79, 0.82) : vec3(0.62, 0.65, 0.69));
-            color = vec4(wave * light * 0.97, 0.95);
+            float amt = bucket.y > 1.5 ? 0.5 : (bucket.y > 0.5 ? 0.38 : 0.22);
+            vec3 lit = min(color.rgb * 1.22 + light * 0.06, vec3(1.0));
+            vec3 shade = color.rgb * 0.8;
+            color.rgb = mix(color.rgb, dev > 0.0 ? lit : shade, amt);
+        }
+
+        // White foam only on the outer edge of the disturbed water (the arms of the V, the front of a splash):
+        // a crest with calm water within a few cells. The sample radius and the gate move with time, so the
+        // line breaks up and flows instead of sitting still.
+        if (abs(dev) > 0.012) {
+            float r = 0.22 + 0.18 * vlownNoise(worldPos * 5.0 + vec2(time * 0.8, -time * 0.6));
+            float calm = 0.0;
+            for (int k = 0; k < 6; k++) {
+                float a = 1.0472 * float(k) + time * 0.4;
+                vec2 o = vec2(cos(a), sin(a)) * r;
+                calm += step(abs(vlownWaveField(worldPos + o) - 0.5), 0.012);
+            }
+            float edge = clamp(calm / 3.0, 0.0, 1.0) * smoothstep(0.012, 0.04, abs(dev));
+            float gate = clamp(0.35 + 0.9 * vlownNoise(worldPos * 6.0 + vec2(-time * 1.3, time * 0.8)), 0.0, 1.0);
+            if (step(threshold, edge * gate) > 0.5) {
+                color = vec4(vec3(0.97, 0.99, 1.0) * light * 0.97, 0.96);
+            }
         }
     }
     return color;

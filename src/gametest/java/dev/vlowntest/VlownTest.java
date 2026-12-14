@@ -56,6 +56,15 @@ public class VlownTest implements FabricClientGameTest {
 			run(world, "execute at @p run tp @p ~ ~ ~12 0 50");
 			context.waitTicks(30);
 			context.takeScreenshot("6_shore");
+
+			// Waves running into the shore foam: swim fast towards the edge of the pond and look from above.
+			for (int i = 0; i < 12; i++) {
+				run(world, "execute at @p run tp @p ~ ~ ~0.22");
+				context.waitTick();
+			}
+			context.takeScreenshot("7_shore_wave_early");
+			context.waitTicks(10);
+			context.takeScreenshot("7b_shore_wave_late");
 		}
 	}
 }

@@ -8,12 +8,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.material.FluidState;
 
 /**
- * Wave simulation for water the player moves through. The method follows the Wakes mod: a height field that obeys a
+ * Wave simulation for water that players, mobs and boats move through. The method follows the Wakes mod: a height field that obeys a
  * damped 2D wave equation, fed by line impulses behind moving swimmers and disc impulses when someone lands in the
  * water. The V pattern, the crest lines inside it and the fading all come out of the simulation, nothing is drawn
  * from a template. The field covers a window around the local player and is handed to the water shader through the
@@ -37,6 +42,11 @@ public final class WaterInteraction {
 	private static final float SPLASH_STRENGTH = 100.0F;
 	/** Water depth at the feet below which nothing happens: wet toes do not make waves. */
 	private static final double MIN_DEPTH = 0.3;
+	/** Blocks per tick above which a swimmer throws spray. */
+	private static final double SPRAY_SPEED = 0.11;
+	private static final double SPRAY_DISTANCE_SQ = 32.0 * 32.0;
+	private static final double TRACK_DISTANCE_SQ = 48.0 * 48.0;
+	private static final int SPRAY_BUDGET = 48;
 	private static final float[] FOAM_WIDTHS = {0.40F, 0.50F, 0.60F, 0.72F};
 	private static final long START = System.nanoTime();
 
@@ -57,6 +67,7 @@ public final class WaterInteraction {
 	private static int originZ;
 	private static int waterY = Integer.MIN_VALUE;
 	private static int tickId;
+	private static int sprayBudget;
 
 	/** Partial tick of the frame being rendered, set by the Globals mixin before {@link #write}. */
 	public static float partialTick;
@@ -69,6 +80,10 @@ public final class WaterInteraction {
 		double prevZ;
 		double lastY;
 		double airDy;
+		double hx = 1.0;
+		double hz = 0.0;
+		double distSq;
+		float width = 0.6F;
 	}
 
 	private WaterInteraction() {
@@ -110,12 +125,21 @@ public final class WaterInteraction {
 			updateMask(level);
 		}
 
-		for (Player player : level.players()) {
-			if (player.isSpectator()) {
+		sprayBudget = SPRAY_BUDGET;
+		for (Entity player : level.entitiesForRendering()) {
+			boolean isPlayer = player instanceof Player;
+			if (!(isPlayer || player instanceof LivingEntity || player instanceof AbstractBoat) || player.isSpectator()
+					|| player.isRemoved() || player.isPassenger()) {
+				continue;
+			}
+			double distSq = player.distanceToSqr(local);
+			if (distSq > TRACK_DISTANCE_SQ) {
 				continue;
 			}
 			State s = STATES.computeIfAbsent(player.getUUID(), k -> new State());
 			s.seen = tickId;
+			s.distSq = distSq;
+			s.width = Math.max(0.4F, player.getBbWidth());
 			double x = player.getX();
 			double z = player.getZ();
 			if (!s.init) {
@@ -132,18 +156,37 @@ public final class WaterInteraction {
 
 			double surface = surfaceHeight(level, player);
 			double depth = Double.isNaN(surface) ? 0.0 : surface - player.getY();
-			boolean inWater = depth > MIN_DEPTH;
-			if (inWater && inWindow(x, z)) {
-				float submerged = (float) Math.clamp((depth - MIN_DEPTH) / 0.7, 0.0, 1.0);
-				if (!s.inWater && s.airDy < -0.05) {
-					float value = (float) Math.min(60.0, SPLASH_STRENGTH * -s.airDy) * (RES / 16.0F);
-					addDisc(x, z, 0.45, value);
+			// Mobs and boats only count near the surface, so fish deep down do not make waves.
+			boolean inWater = depth > MIN_DEPTH && (isPlayer || depth < 1.5);
+			if (inWater) {
+				if (speed > 0.015) {
+					s.hx += (mx / speed - s.hx) * 0.3;
+					s.hz += (mz / speed - s.hz) * 0.3;
+					double len = Math.sqrt(s.hx * s.hx + s.hz * s.hz);
+					if (len > 1.0e-4) {
+						s.hx /= len;
+						s.hz /= len;
+					}
 				}
-				if (speed > 0.01) {
-					float value = TRAIL_STRENGTH * (float) speed * submerged * (RES / 16.0F);
-					addTrail(s.prevX, s.prevZ, x, z, 0.8 * player.getBbWidth() / 2.0, value);
+				boolean entry = !s.inWater && s.airDy < -0.05;
+				if (inWindow(x, z)) {
+					float submerged = (float) Math.clamp((depth - MIN_DEPTH) / 0.7, 0.0, 1.0);
+					if (entry) {
+						float value = (float) Math.min(60.0, SPLASH_STRENGTH * -s.airDy) * (RES / 16.0F);
+						addDisc(x, z, 0.45, value);
+					}
+					if (speed > 0.01) {
+						float value = TRAIL_STRENGTH * (float) speed * submerged * (RES / 16.0F);
+						addTrail(s.prevX, s.prevZ, x, z, 0.8 * player.getBbWidth() / 2.0, value);
+					}
 				}
-			} else if (!inWater) {
+				if (entry) {
+					burst(level, s, x, surface, z, (float) Math.clamp(-s.airDy * 1.6, 0.12, 1.0));
+				}
+				if (speed > SPRAY_SPEED && s.distSq < SPRAY_DISTANCE_SQ) {
+					spray(level, s, x, surface, z, speed);
+				}
+			} else {
 				s.airDy = dy;
 			}
 			s.inWater = inWater;
@@ -310,7 +353,7 @@ public final class WaterInteraction {
 	}
 
 	/** Block y of the top water block in the column at the player's feet, or MIN_VALUE when there is none. */
-	private static int surfaceBlockY(ClientLevel level, Player player) {
+	private static int surfaceBlockY(ClientLevel level, Entity player) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(
 				(int) Math.floor(player.getX()), (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
 		if (!level.getFluidState(pos).is(FluidTags.WATER)) {
@@ -327,7 +370,7 @@ public final class WaterInteraction {
 	}
 
 	/** Height of the water surface in the column at the player's feet, or NaN when the feet are not in water. */
-	private static double surfaceHeight(ClientLevel level, Player player) {
+	private static double surfaceHeight(ClientLevel level, Entity player) {
 		int y = surfaceBlockY(level, player);
 		if (y == Integer.MIN_VALUE) {
 			return Double.NaN;
@@ -335,6 +378,46 @@ public final class WaterInteraction {
 		BlockPos pos = new BlockPos((int) Math.floor(player.getX()), y, (int) Math.floor(player.getZ()));
 		FluidState fluid = level.getFluidState(pos);
 		return y + fluid.getHeight(level, pos);
+	}
+
+	/** Water thrown sideways off the hull of a fast swimmer, boat or mob. */
+	private static void spray(ClientLevel level, State s, double x, double surface, double z, double speed) {
+		Config c = Config.get();
+		if (!c.spray || sprayBudget <= 0) {
+			return;
+		}
+		RandomSource random = level.getRandom();
+		double excess = speed - SPRAY_SPEED;
+		int count = (int) Math.round(Math.clamp((1.0 + excess * 30.0) * c.sprayAmount / 5.0, 1.0, 8.0));
+		double px = -s.hz;
+		double pz = s.hx;
+		double push = Math.min(1.0, speed / 0.3);
+		for (int i = 0; i < count && sprayBudget > 0; i++, sprayBudget--) {
+			double side = random.nextBoolean() ? 1.0 : -1.0;
+			double off = s.width * 0.5 * (0.6 + 0.6 * random.nextDouble());
+			double back = random.nextDouble() * s.width * 0.4;
+			double lateral = side * (0.04 + 0.10 * random.nextDouble() * push);
+			level.addParticle(ParticleTypes.SPLASH,
+					x + px * side * off - s.hx * back, surface + 0.02, z + pz * side * off - s.hz * back,
+					px * lateral + s.hx * speed * 0.6, 0.0, pz * lateral + s.hz * speed * 0.6);
+		}
+	}
+
+	/** Ring of droplets when something lands in the water. */
+	private static void burst(ClientLevel level, State s, double x, double surface, double z, float strength) {
+		Config c = Config.get();
+		if (!c.spray || s.distSq > SPRAY_DISTANCE_SQ) {
+			return;
+		}
+		RandomSource random = level.getRandom();
+		int count = (int) Math.round((4 + strength * 22) * c.sprayAmount / 5.0);
+		for (int i = 0; i < count && sprayBudget > 0; i++, sprayBudget--) {
+			double a = random.nextDouble() * Math.PI * 2.0;
+			double r = s.width * 0.3 * random.nextDouble();
+			double v = (0.03 + 0.10 * random.nextDouble()) * (0.5 + strength);
+			level.addParticle(ParticleTypes.SPLASH, x + Math.cos(a) * r, surface + 0.02, z + Math.sin(a) * r,
+					Math.cos(a) * v, 0.0, Math.sin(a) * v);
+		}
 	}
 
 	/** Appends the Vlown part of the Globals block. Always writes the full size so the layout never changes. */
