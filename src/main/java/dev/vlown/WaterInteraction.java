@@ -79,9 +79,6 @@ public final class WaterInteraction {
 		double prevX;
 		double prevZ;
 		double lastY;
-		double distSq;
-		boolean fresh;
-		float width = 0.6F;
 		double airDy;
 		double hx = 1.0;
 		double hz = 0.0;
@@ -139,15 +136,7 @@ public final class WaterInteraction {
 			if (distSq > TRACK_DISTANCE_SQ) {
 				continue;
 			}
-			double distSq = player.distanceToSqr(mc.player);
-			if (distSq > MAX_DISTANCE_SQ) {
-				continue;
-			}
-			State s = STATES.computeIfAbsent(player.getUUID(), k -> {
-				State n = new State();
-				n.fresh = true;
-				return n;
-			});
+			State s = STATES.computeIfAbsent(player.getUUID(), k -> new State());
 			s.seen = tickId;
 			s.distSq = distSq;
 			s.width = Math.max(0.4F, player.getBbWidth());
