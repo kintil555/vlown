@@ -33,7 +33,7 @@ public final class Clouds {
 		float sy = Mth.cos(sunAngle);
 		float mx = -Mth.sin(moonAngle);
 		float my = Mth.cos(moonAngle);
-		float day = Mth.clamp((sy + 0.1F) / 0.25F, 0.0F, 1.0F);
+		float day = Math.clamp((sy + 0.1F) / 0.25F, 0.0F, 1.0F);
 		day = day * day * (3.0F - 2.0F * day);
 		float x = Mth.lerp(day, mx, sx);
 		float y = Mth.lerp(day, my, sy);
