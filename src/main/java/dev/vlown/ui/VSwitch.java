@@ -1,24 +1,21 @@
 package dev.vlown.ui;
 
-import dev.vlown.VlownClient;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** A labelled on/off row with an OreUI checkbox on the right. */
-final class VCheckbox extends AbstractWidget {
-	private static final int BOX = 18;
+/** A card with a label and a pill switch. */
+final class VSwitch extends AbstractWidget {
 	private final String name;
 	private final BooleanSupplier value;
 	private final Runnable flip;
 
-	VCheckbox(int x, int y, int width, String name, BooleanSupplier value, Runnable flip) {
-		super(x, y, width, 20, Component.literal(name));
+	VSwitch(int x, int y, int width, String name, BooleanSupplier value, Runnable flip) {
+		super(x, y, width, 22, Component.literal(name));
 		this.name = name;
 		this.value = value;
 		this.flip = flip;
@@ -30,13 +27,14 @@ final class VCheckbox extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
-		String sprite = value.getAsBoolean() ? "checkbox_selected" : "checkbox";
-		if (isHovered) {
-			sprite += "_highlighted";
-		}
-		graphics.text(Minecraft.getInstance().font, name, getX() + 2, getY() + 6, 0xFFFFFFFF);
-		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id(sprite), getX() + getWidth() - BOX, getY() + 1, BOX, BOX);
+	protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+		Draw.round(g, getX(), getY(), getWidth(), getHeight(), 6, isHovered ? Draw.CARD_HOVER : Draw.CARD);
+		g.text(Minecraft.getInstance().font, name, getX() + 8, getY() + 7, Draw.TEXT);
+		boolean on = value.getAsBoolean();
+		int sx = getX() + getWidth() - 30;
+		int sy = getY() + 5;
+		Draw.round(g, sx, sy, 22, 12, 6, on ? Draw.ACCENT : Draw.TRACK);
+		Draw.round(g, on ? sx + 11 : sx + 1, sy + 1, 10, 10, 5, on ? 0xFFFFFFFF : Draw.MUTED);
 	}
 
 	@Override

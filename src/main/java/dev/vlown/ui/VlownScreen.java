@@ -1,7 +1,6 @@
 package dev.vlown.ui;
 
 import dev.vlown.Config;
-import dev.vlown.VlownClient;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -9,18 +8,17 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** Settings panel docked to the right: a scrollable module list, and the settings of the selected module. */
 public final class VlownScreen extends Screen {
-	private static final int PANEL_WIDTH = 320;
-	private static final int PANEL_HEIGHT = 232;
+	private static final int PANEL_WIDTH = 340;
+	private static final int PANEL_HEIGHT = 220;
 	private static final int LIST_WIDTH = 92;
-	private static final int ROW = 22;
-	private static final int HEADER = 26;
+	private static final int ROW = 24;
+	private static final int HEADER = 30;
 
 	/** A module and the widgets of its settings page. */
 	private record Module(String name, Consumer<List<IntFunction<AbstractWidget>>> page) {
@@ -82,16 +80,16 @@ public final class VlownScreen extends Screen {
 	protected void init() {
 		panelWidth = Math.min(PANEL_WIDTH, width - 8);
 		panelHeight = Math.min(PANEL_HEIGHT, height - 8);
-		left = width - panelWidth - 4;
+		left = (width - panelWidth) / 2;
 		top = (height - panelHeight) / 2;
 		visibleRows = Math.max(1, (panelHeight - HEADER - 8) / ROW);
 		// The settings page keeps one row free for the Done button.
-		pageRows = Math.max(1, visibleRows - 1);
+		pageRows = 4;
 
 		listScroll = Math.clamp(listScroll, 0, Math.max(0, modules.size() - visibleRows));
 		for (int i = listScroll; i < Math.min(modules.size(), listScroll + visibleRows); i++) {
 			int index = i;
-			addRenderableWidget(new VButton(left + 8, top + HEADER + (i - listScroll) * ROW, LIST_WIDTH, 20, true,
+			addRenderableWidget(new VButton(left + 8, top + HEADER + (i - listScroll) * ROW, LIST_WIDTH, 21, true,
 					() -> selected == index, () -> modules.get(index).name(), () -> {
 						selected = index;
 						pageScroll = 0;
@@ -101,11 +99,19 @@ public final class VlownScreen extends Screen {
 
 		List<IntFunction<AbstractWidget>> page = page();
 		pageScroll = Math.clamp(pageScroll, 0, Math.max(0, page.size() - pageRows));
-		for (int i = pageScroll; i < Math.min(page.size(), pageScroll + pageRows); i++) {
-			addRenderableWidget(page.get(i).apply(top + HEADER + (i - pageScroll) * ROW));
+		// Rows differ in height, so they are stacked from the top; only whole rows are shown.
+		int y = top + HEADER;
+		int bottom = top + panelHeight - 32;
+		for (int i = pageScroll; i < page.size(); i++) {
+			AbstractWidget row = page.get(i).apply(y);
+			if (y + row.getHeight() > bottom) {
+				break;
+			}
+			addRenderableWidget(row);
+			y += row.getHeight() + 4;
 		}
 
-		addRenderableWidget(new VButton(left + pageX(), top + panelHeight - 24, pageWidth(), 18, false,
+		addRenderableWidget(new VButton(left + pageX(), top + panelHeight - 26, pageWidth(), 20, false,
 				() -> false, () -> "Done", this::onClose));
 	}
 
@@ -117,16 +123,16 @@ public final class VlownScreen extends Screen {
 	}
 
 	private int pageX() {
-		return LIST_WIDTH + 22;
+		return LIST_WIDTH + 20;
 	}
 
 	private int pageWidth() {
-		return panelWidth - pageX() - 14;
+		return panelWidth - pageX() - 12;
 	}
 
 	private void toggle(List<IntFunction<AbstractWidget>> page, String name, BooleanSupplier value, Runnable flip,
 			boolean mesh) {
-		page.add(y -> new VCheckbox(left + pageX(), y, pageWidth(), name, value, () -> {
+		page.add(y -> new VSwitch(left + pageX(), y, pageWidth(), name, value, () -> {
 			flip.run();
 			meshDirty |= mesh;
 		}));
@@ -134,10 +140,14 @@ public final class VlownScreen extends Screen {
 
 	private void slider(List<IntFunction<AbstractWidget>> page, int min, int max, java.util.function.IntSupplier value,
 			String name, IntConsumer setter, boolean mesh) {
-		page.add(y -> new VSlider(left + pageX(), y, pageWidth(), min, max, value.getAsInt(), v -> name + ": " + v, v -> {
+		IntConsumer apply = v -> {
 			setter.accept(v);
 			meshDirty |= mesh;
-		}));
+		};
+		// Small ranges get one chip per value, larger ones a track.
+		page.add(y -> max - min <= 7
+				? new VChips(left + pageX(), y, pageWidth(), min, max, value.getAsInt(), name, apply)
+				: new VSlider(left + pageX(), y, pageWidth(), min, max, value.getAsInt(), name, apply));
 	}
 
 	@Override
@@ -157,25 +167,25 @@ public final class VlownScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
-		// No blur, so changes stay visible next to the panel.
-		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("background"), left, top, panelWidth, panelHeight);
-		graphics.centeredText(font, "Vlown Visuals", left + panelWidth / 2, top + 9, 0xFFFFFFFF);
-		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("text_field"), left + pageX() - 6, top + HEADER - 3,
-				pageWidth() + 12, panelHeight - HEADER - 26);
-		scrollbar(graphics, left + LIST_WIDTH + 9, visibleRows, modules.size(), listScroll, visibleRows * ROW - 2);
-		scrollbar(graphics, left + panelWidth - 7, pageRows, page().size(), pageScroll, pageRows * ROW - 2);
+		// Dim the world a little, no blur, so changes stay visible around the panel.
+		graphics.fill(0, 0, width, height, 0x55000000);
+		Draw.round(graphics, left - 1, top - 1, panelWidth + 2, panelHeight + 2, 11, Draw.ACCENT_DARK);
+		Draw.round(graphics, left, top, panelWidth, panelHeight, 10, Draw.PANEL);
+		Draw.round(graphics, left + 4, top + 4, LIST_WIDTH + 8, panelHeight - 8, 8, Draw.SIDEBAR);
+		graphics.text(font, "Vlown", left + 12, top + 11, Draw.ACCENT);
+		graphics.text(font, modules.get(selected).name(), left + pageX(), top + 11, Draw.TEXT);
+		scrollbar(graphics, left + LIST_WIDTH + 11, top + HEADER, visibleRows * ROW - 3, visibleRows, modules.size(), listScroll);
+		scrollbar(graphics, left + panelWidth - 7, top + HEADER, panelHeight - HEADER - 36, pageRows, page().size(), pageScroll);
 	}
 
 	/** Drawn only when there is more than fits. */
-	private void scrollbar(GuiGraphicsExtractor graphics, int x, int shown, int total, int scroll, int length) {
+	private void scrollbar(GuiGraphicsExtractor graphics, int x, int y, int length, int shown, int total, int scroll) {
 		if (total <= shown) {
 			return;
 		}
-		int y = top + HEADER;
 		int thumb = Math.max(12, length * shown / total);
-		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("scroller_background"), x, y, 5, length);
-		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("scroller"), x,
-				y + (length - thumb) * scroll / (total - shown), 5, thumb);
+		Draw.round(graphics, x, y, 3, length, 1, Draw.TRACK);
+		Draw.round(graphics, x, y + (length - thumb) * scroll / (total - shown), 3, thumb, 1, Draw.ACCENT);
 	}
 
 	@Override

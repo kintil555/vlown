@@ -1,31 +1,27 @@
 package dev.vlown.ui;
 
-import dev.vlown.VlownClient;
 import java.util.function.IntConsumer;
-import java.util.function.IntFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Integer slider drawn with the OreUI sprites. */
+/** A card with a label, the value, and a filled track. */
 final class VSlider extends AbstractWidget {
-	private static final int HANDLE = 8;
 	private final int min;
 	private final int max;
-	private final IntFunction<String> label;
+	private final String name;
 	private final IntConsumer setter;
 	private int value;
 
-	VSlider(int x, int y, int width, int min, int max, int value, IntFunction<String> label, IntConsumer setter) {
-		super(x, y, width, 20, Component.literal(label.apply(value)));
+	VSlider(int x, int y, int width, int min, int max, int value, String name, IntConsumer setter) {
+		super(x, y, width, 32, Component.literal(name + ": " + value));
 		this.min = min;
 		this.max = max;
 		this.value = value;
-		this.label = label;
+		this.name = name;
 		this.setter = setter;
 	}
 
@@ -39,23 +35,38 @@ final class VSlider extends AbstractWidget {
 		update(event.x());
 	}
 
+	private int trackX() {
+		return getX() + 8;
+	}
+
+	private int trackWidth() {
+		return getWidth() - 16;
+	}
+
 	private void update(double mouseX) {
-		double ratio = Math.clamp((mouseX - getX() - HANDLE / 2.0) / (getWidth() - HANDLE), 0.0, 1.0);
+		double ratio = Math.clamp((mouseX - trackX()) / trackWidth(), 0.0, 1.0);
 		int next = min + (int) Math.round(ratio * (max - min));
 		if (next != value) {
 			value = next;
 			setter.accept(next);
-			setMessage(Component.literal(label.apply(next)));
+			setMessage(Component.literal(name + ": " + next));
 		}
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
-		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id("slider"), getX(), getY(), getWidth(), getHeight());
-		int handleX = getX() + (int) ((getWidth() - HANDLE) * (value - min) / (double) (max - min));
-		String handle = isHovered ? "slider_handle_highlighted" : "slider_handle";
-		graphics.blitSprite(GuiPipeline.TEXTURED, VlownClient.id(handle), handleX, getY(), HANDLE, getHeight());
-		graphics.centeredText(Minecraft.getInstance().font, label.apply(value), getX() + getWidth() / 2, getY() + 6, 0xFFFFFFFF);
+	protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+		Draw.round(g, getX(), getY(), getWidth(), getHeight(), 6, isHovered ? Draw.CARD_HOVER : Draw.CARD);
+		var font = Minecraft.getInstance().font;
+		g.text(font, name, getX() + 8, getY() + 5, Draw.TEXT);
+		String shown = Integer.toString(value);
+		g.text(font, shown, getX() + getWidth() - 8 - font.width(shown), getY() + 5, Draw.ACCENT);
+		int ty = getY() + 21;
+		int filled = trackWidth() * (value - min) / Math.max(1, max - min);
+		Draw.round(g, trackX(), ty, trackWidth(), 5, 2, Draw.TRACK);
+		if (filled > 0) {
+			Draw.round(g, trackX(), ty, filled, 5, 2, Draw.ACCENT);
+		}
+		Draw.round(g, trackX() + filled - 4, ty - 2, 8, 9, 4, 0xFFFFFFFF);
 	}
 
 	@Override
