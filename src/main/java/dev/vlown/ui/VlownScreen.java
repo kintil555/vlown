@@ -15,10 +15,10 @@ import net.minecraft.network.chat.Component;
 /** Settings panel docked to the right: a scrollable module list, and the settings of the selected module. */
 public final class VlownScreen extends Screen {
 	private static final int PANEL_WIDTH = 340;
-	private static final int PANEL_HEIGHT = 220;
+	private static final int PANEL_HEIGHT = 232;
 	private static final int LIST_WIDTH = 92;
-	private static final int ROW = 24;
-	private static final int HEADER = 30;
+	private static final int ROW = 22;
+	private static final int HEADER = 32;
 
 	/** A module and the widgets of its settings page. */
 	private record Module(String name, Consumer<List<IntFunction<AbstractWidget>>> page) {
@@ -101,7 +101,7 @@ public final class VlownScreen extends Screen {
 		pageScroll = Math.clamp(pageScroll, 0, Math.max(0, page.size() - pageRows));
 		// Rows differ in height, so they are stacked from the top; only whole rows are shown.
 		int y = top + HEADER;
-		int bottom = top + panelHeight - 32;
+		int bottom = top + panelHeight - 30;
 		for (int i = pageScroll; i < page.size(); i++) {
 			AbstractWidget row = page.get(i).apply(y);
 			if (y + row.getHeight() > bottom) {
@@ -111,8 +111,9 @@ public final class VlownScreen extends Screen {
 			y += row.getHeight() + 4;
 		}
 
-		addRenderableWidget(new VButton(left + pageX(), top + panelHeight - 26, pageWidth(), 20, false,
+		addRenderableWidget(new VButton(left + pageX(), top + panelHeight - 27, pageWidth(), 20, false,
 				() -> false, () -> "Done", this::onClose));
+
 	}
 
 	/** Rows of the selected module, each built for a given y. */
@@ -132,7 +133,7 @@ public final class VlownScreen extends Screen {
 
 	private void toggle(List<IntFunction<AbstractWidget>> page, String name, BooleanSupplier value, Runnable flip,
 			boolean mesh) {
-		page.add(y -> new VSwitch(left + pageX(), y, pageWidth(), name, value, () -> {
+		page.add(y -> new VCheckbox(left + pageX(), y, pageWidth(), name, value, () -> {
 			flip.run();
 			meshDirty |= mesh;
 		}));
@@ -169,13 +170,11 @@ public final class VlownScreen extends Screen {
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		// Dim the world a little, no blur, so changes stay visible around the panel.
 		graphics.fill(0, 0, width, height, 0x55000000);
-		Draw.round(graphics, left - 1, top - 1, panelWidth + 2, panelHeight + 2, 11, Draw.ACCENT_DARK);
-		Draw.round(graphics, left, top, panelWidth, panelHeight, 10, Draw.PANEL);
-		Draw.round(graphics, left + 4, top + 4, LIST_WIDTH + 8, panelHeight - 8, 8, Draw.SIDEBAR);
-		graphics.text(font, "Vlown", left + 12, top + 11, Draw.ACCENT);
-		graphics.text(font, modules.get(selected).name(), left + pageX(), top + 11, Draw.TEXT);
-		scrollbar(graphics, left + LIST_WIDTH + 11, top + HEADER, visibleRows * ROW - 3, visibleRows, modules.size(), listScroll);
-		scrollbar(graphics, left + panelWidth - 7, top + HEADER, panelHeight - HEADER - 36, pageRows, page().size(), pageScroll);
+		Sprites.draw(graphics, "background", left, top, panelWidth, panelHeight);
+		graphics.text(font, "Vlown Visuals", left + 10, top + 9, 0xFFFFFFFF);
+		graphics.text(font, modules.get(selected).name(), left + pageX(), top + HEADER - 12, 0xFFB8A4FF);
+		scrollbar(graphics, left + LIST_WIDTH + 12, top + HEADER, visibleRows * ROW - 2, visibleRows, modules.size(), listScroll);
+		scrollbar(graphics, left + panelWidth - 8, top + HEADER, panelHeight - HEADER - 34, pageRows, page().size(), pageScroll);
 	}
 
 	/** Drawn only when there is more than fits. */
@@ -184,8 +183,8 @@ public final class VlownScreen extends Screen {
 			return;
 		}
 		int thumb = Math.max(12, length * shown / total);
-		Draw.round(graphics, x, y, 3, length, 1, Draw.TRACK);
-		Draw.round(graphics, x, y + (length - thumb) * scroll / (total - shown), 3, thumb, 1, Draw.ACCENT);
+		Sprites.draw(graphics, "scroller_background", x, y, 5, length);
+		Sprites.draw(graphics, "scroller", x, y + (length - thumb) * scroll / (total - shown), 5, thumb);
 	}
 
 	@Override
