@@ -1,4 +1,4 @@
-// Ground fog: a low layer of sparse, drifting patches, drawn as a Bayer-dithered cutout like the foam.
+// Ground fog: a low layer of sparse, drifting patches, soft and volumetric; a fine Bayer pattern only breaks up banding.
 // Needs minecraft:globals.glsl and vlown:water.glsl (hash, Bayer, vlownDelta).
 //
 // The fog is a slab (VlownFog0.y .. VlownFog0.z, relative to the camera) that follows the ground the player stands
@@ -22,18 +22,18 @@ float vlownPNoise(vec2 p, int period) {
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// Density 0..1 of the fog patches at a wrapped world position. The motion uses whole numbers of cycles per 4096
-// seconds (the clock wraps there) and per 1024 blocks (the world wraps there), so nothing jumps.
-float vlownFogDensity(vec2 wp, float t) {
+// Parts the fog around the player and the trail: x,y = displacement to sample from, z = how much is cleared.
+vec3 vlownFogParting(vec2 wp) {
     vec2 push = vec2(0.0);
     float clear = 0.0;
     for (int i = 0; i < VLOWN_FOG_STAMPS; i++) {
         vec4 s = VlownFogStamp[i];
+        // Used slots come first, so the first unused one ends the list.
         if (s.z > 1.0) {
-            continue;
+            break;
         }
         vec2 d = vlownDelta(wp, s.xy);
-        float r = 0.9 + 0.7 * s.z;
+        float r = 1.1 + 0.9 * s.z;
         float d2 = dot(d, d);
         if (d2 > 9.0 * r * r) {
             continue;
@@ -43,18 +43,27 @@ float vlownFogDensity(vec2 wp, float t) {
         push += d * (w / max(sqrt(d2), 0.05));
         clear += w;
     }
-    vec2 q = wp - push * 1.1;
+    return vec3(push * 1.3, min(clear, 1.0));
+}
 
-    // Two layers wander on closed paths in opposite senses, so the fog never settles into one direction.
+// Density 0..1 at a wrapped world position and height above the ground layer. The motion uses whole numbers of
+// cycles per 4096 seconds (the clock wraps there) and per 1024 blocks (the world wraps there), so nothing jumps.
+float vlownFogDensity(vec2 wp, float height, float t, vec3 part) {
+    vec2 q = wp - part.xy;
+    // Layers wander on closed paths in opposite senses, so the fog never settles into one direction. The height
+    // shifts the pattern a little, so the fog differs from one level to the next and reads as a volume.
     vec2 offA = 9.0 * vec2(sin(t * (VLOWN_TAU * 37.0 / 4096.0)), cos(t * (VLOWN_TAU * 29.0 / 4096.0) + 1.3));
     vec2 offB = -6.0 * vec2(cos(t * (VLOWN_TAU * 53.0 / 4096.0) + 2.1), sin(t * (VLOWN_TAU * 41.0 / 4096.0)));
-    vec2 warp = 1.6 * vec2(sin(q.y * (VLOWN_TAU * 100.0 / 1024.0) + t * (VLOWN_TAU * 61.0 / 4096.0)),
+    vec2 offC = 4.0 * vec2(sin(t * (VLOWN_TAU * 71.0 / 4096.0) + 0.7), -cos(t * (VLOWN_TAU * 67.0 / 4096.0)));
+    vec2 lift = vec2(0.9, -0.7) * height;
+    vec2 warp = 2.0 * vec2(sin(q.y * (VLOWN_TAU * 100.0 / 1024.0) + t * (VLOWN_TAU * 61.0 / 4096.0)),
         sin(q.x * (VLOWN_TAU * 83.0 / 1024.0) - t * (VLOWN_TAU * 47.0 / 4096.0) + 1.7));
-    float base = vlownPNoise((q + offA + warp) * 0.125, 128) * 0.6
-        + vlownPNoise((q + offB) * 0.25 + vec2(31.0, 17.0), 256) * 0.4;
+    float base = vlownPNoise((q + offA + warp + lift) * 0.0625, 64) * 0.5
+        + vlownPNoise((q + offB + lift * 1.7) * 0.125 + vec2(31.0, 17.0), 128) * 0.3
+        + vlownPNoise((q + offC - lift) * 0.25 + vec2(7.0, 53.0), 256) * 0.2;
     float thr = VlownFog0.w;
-    float density = smoothstep(thr - 0.06, thr + 0.2, base);
-    return density * (1.0 - min(clear, 1.0) * 0.92);
+    float density = smoothstep(thr - 0.22, thr + 0.22, base);
+    return density * (1.0 - part.z * 0.9) * (0.35 + 0.65 * base);
 }
 
 vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
@@ -82,20 +91,23 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
         return rgb;
     }
 
-    float cell = max(VlownParams.x, 1.0);
-    float jitter = vlownBayer4(gl_FragCoord.xy / cell + vec2(3.0, 1.0));
-    const int STEPS = 3;
+    const int STEPS = 5;
+    // Film-grain jitter, so the steps leave no layers.
+    float jitter = vlownScatter(gl_FragCoord.xy);
     float tau = 0.0;
     for (int k = 0; k < STEPS; k++) {
         vec3 p = rel * mix(t0, t1, (float(k) + jitter) / float(STEPS));
-        // Thickest on the ground, thinning out towards the top of the layer.
-        float v = 1.0 - smoothstep(bottom + 0.15 * (top - bottom), top, p.y);
-        if (v > 0.001) {
-            tau += vlownFogDensity(VlownFog2.xy + p.xz, VlownParams.z) * v;
-        }
+        float h = max(p.y - bottom, 0.0) / (top - bottom);
+        vec2 wp = VlownFog2.xy + p.xz;
+        vec3 part = vlownFogParting(wp);
+        float d = vlownFogDensity(wp, p.y, VlownParams.z, part);
+        // Thick on the ground, with billowing tops that rise higher where the fog is dense.
+        float v = 1.0 - smoothstep(0.0, 0.45 + 0.75 * d, h);
+        tau += d * v;
     }
-    tau *= (t1 - t0) * len / float(STEPS) * 0.35 * VlownFog0.x;
-    float alpha = (1.0 - exp(-tau)) * 0.92;
-    float hit = step(vlownBayer4(gl_FragCoord.xy / cell), alpha);
-    return mix(rgb, VlownFog1.rgb, hit * 0.9);
+    tau *= (t1 - t0) * len / float(STEPS) * 0.45 * VlownFog0.x;
+    float alpha = (1.0 - exp(-tau)) * 0.85;
+    // A fine Bayer pattern rounds the alpha to 16 steps, which hides banding without a visible mask.
+    alpha = floor(alpha * 16.0 + vlownBayer4(gl_FragCoord.xy)) / 16.0;
+    return mix(rgb, VlownFog1.rgb, alpha);
 }

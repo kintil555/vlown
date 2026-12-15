@@ -27,10 +27,10 @@ public final class BiomeAtmosphere {
 	private static final int FOG_PALE = 3;
 	private static final int FOG_KINDS = 4;
 	private static final float[][] FOG_COLORS = {
-		{0.93F, 0.84F, 0.66F},
-		{0.50F, 0.58F, 0.46F},
-		{0.58F, 0.66F, 0.52F},
-		{0.80F, 0.82F, 0.80F},
+		{0.97F, 0.91F, 0.80F},
+		{0.80F, 0.92F, 0.74F},
+		{0.82F, 0.92F, 0.78F},
+		{0.90F, 0.92F, 0.90F},
 	};
 
 	/** Layout of the eased state. */
@@ -72,8 +72,8 @@ public final class BiomeAtmosphere {
 			case "badlands", "eroded_badlands", "wooded_badlands" -> Palette.of(0xF5A066, 0.45F, -1);
 			case "savanna", "savanna_plateau", "windswept_savanna" -> Palette.of(0xF5D173, 0.35F, -1);
 			case "jungle", "sparse_jungle", "bamboo_jungle" -> Palette.of(0x73E09E, 0.50F, -1);
-			case "swamp" -> Palette.of(0x859E73, 0.90F, FOG_SWAMP);
-			case "mangrove_swamp" -> Palette.of(0x73A880, 0.80F, FOG_MANGROVE);
+			case "swamp" -> Palette.of(0x78C25A, 0.90F, FOG_SWAMP);
+			case "mangrove_swamp" -> Palette.of(0x66BF7A, 0.80F, FOG_MANGROVE);
 			case "pale_garden" -> Palette.of(0xC7D1CC, 0.90F, FOG_PALE);
 			case "dark_forest" -> Palette.of(0x768066, 0.55F, -1);
 			case "cherry_grove" -> Palette.of(0xFFBDDB, 0.40F, -1);
@@ -136,7 +136,7 @@ public final class BiomeAtmosphere {
 		float total = 0.0F;
 		for (int dz = -1; dz <= 1; dz++) {
 			for (int dx = -1; dx <= 1; dx++) {
-				float weight = dx == 0 && dz == 0 ? 2.0F : 1.0F;
+				float weight = dx == 0 && dz == 0 ? 4.0F : 1.0F;
 				Palette p = palette(level.getBiome(px + dx * SAMPLE_SPACING, py, pz + dz * SAMPLE_SPACING));
 				target[R] += p.r() * weight;
 				target[G] += p.g() * weight;
@@ -165,7 +165,7 @@ public final class BiomeAtmosphere {
 
 	/** 0..1: how far the biome colours apply, from the setting and from how exposed to the sky the player is. */
 	private static float strength(float partial) {
-		return Config.get().biomeSkyAmount / 10.0F * 0.85F * get(EXPOSURE, partial);
+		return Math.min(1.0F, Config.get().biomeSkyAmount / 10.0F * 1.25F) * get(EXPOSURE, partial);
 	}
 
 	private static void tint(float partial, float[] out) {
@@ -189,9 +189,9 @@ public final class BiomeAtmosphere {
 		float[] t = new float[3];
 		tint(partial, t);
 		state.skyColor = new Vector3f(
-				Mth.lerp(s, v.x(), Mth.lerp(0.18F, t[0], 1.0F) * bright),
-				Mth.lerp(s, v.y(), Mth.lerp(0.18F, t[1], 1.0F) * bright),
-				Mth.lerp(s, v.z(), Mth.lerp(0.18F, t[2], 1.0F) * bright));
+				Mth.lerp(s, v.x(), Mth.lerp(0.12F, t[0], 1.0F) * bright),
+				Mth.lerp(s, v.y(), Mth.lerp(0.12F, t[1], 1.0F) * bright),
+				Mth.lerp(s, v.z(), Mth.lerp(0.12F, t[2], 1.0F) * bright));
 	}
 
 	/** Pulls the fog towards a whiter version of the biome colour and brings the haze in closer. */
@@ -253,8 +253,8 @@ public final class BiomeAtmosphere {
 			b = FOG_COLORS[0][2];
 		}
 		float light = Math.clamp(fogBrightness * 1.15F, 0.10F, 1.0F);
-		out[0] = Mth.lerp(0.25F, r / sum * light, lastFog[0]);
-		out[1] = Mth.lerp(0.25F, g / sum * light, lastFog[1]);
-		out[2] = Mth.lerp(0.25F, b / sum * light, lastFog[2]);
+		out[0] = Mth.lerp(0.15F, r / sum * light, lastFog[0]);
+		out[1] = Mth.lerp(0.15F, g / sum * light, lastFog[1]);
+		out[2] = Mth.lerp(0.15F, b / sum * light, lastFog[2]);
 	}
 }

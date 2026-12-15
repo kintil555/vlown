@@ -18,7 +18,7 @@ public final class GroundFog {
 	public static final int UBO_VEC4S = 3 + STAMPS;
 
 	/** Thickness of the layer above the ground, in blocks. */
-	private static final double HEIGHT = 2.4;
+	private static final double HEIGHT = 3.0;
 	/** Seconds until the fog has closed over a stamp. */
 	private static final double LIFE = 4.0;
 	/** Blocks between two stamps. */
@@ -77,11 +77,14 @@ public final class GroundFog {
 		playerKnown = true;
 
 		// The layer lies on the ground the player stands on and follows it slowly, so hills rise out of the fog.
-		if (!groundKnown || Math.abs(player.getY() - groundY) > 12.0) {
+		// It only follows while the player touches the ground or water: flying or jumping leaves the fog where it is.
+		boolean grounded = player.onGround() || player.isInWater();
+		if (!groundKnown) {
 			groundY = player.getY();
 			groundKnown = true;
-		} else if (player.onGround() || player.isInWater()) {
-			groundY += (player.getY() - groundY) * 0.12;
+		} else if (grounded) {
+			double diff = player.getY() - groundY;
+			groundY = Math.abs(diff) > 6.0 ? player.getY() : groundY + diff * 0.12;
 		}
 
 		boolean inFog = BiomeAtmosphere.fogAmount(1.0F) > 0.05F && player.getY() < groundY + HEIGHT + 0.5;
@@ -110,7 +113,7 @@ public final class GroundFog {
 		Config c = Config.get();
 		float amount = c.groundFog && groundKnown ? BiomeAtmosphere.fogAmount(partial) : 0.0F;
 		double alt = camY - groundY;
-		amount *= 1.0F - Math.clamp((float) ((alt - 6.0) / 16.0), 0.0F, 1.0F);
+		amount *= 1.0F - Math.clamp((float) ((alt - 4.0) / 12.0), 0.0F, 1.0F);
 		if (amount < 0.01F) {
 			builder.putVec4(0.0F, 0.0F, 0.0F, 1.0F);
 			builder.putVec4(0.0F, 0.0F, 0.0F, 0.0F);
