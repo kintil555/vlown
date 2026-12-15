@@ -111,13 +111,16 @@ public final class GroundFog {
 	/** Always writes the full size so the layout never changes. */
 	public static void write(Std140Builder builder) {
 		Config c = Config.get();
+		// Rim light rides in the zw of the third vec4: strength (0 = off) and the width of the lit edge band.
+		float rimStrength = c.rim ? c.rimStrength * 0.08F : 0.0F;
+		float rimWidth = Mth.lerp((c.rimWidth - 1) / 9.0F, 0.15F, 0.6F);
 		float amount = c.groundFog && groundKnown ? BiomeAtmosphere.fogAmount(partial) : 0.0F;
 		double alt = camY - groundY;
 		amount *= 1.0F - Math.clamp((float) ((alt - 4.0) / 12.0), 0.0F, 1.0F);
 		if (amount < 0.01F) {
 			builder.putVec4(0.0F, 0.0F, 0.0F, 1.0F);
 			builder.putVec4(0.0F, 0.0F, 0.0F, 0.0F);
-			builder.putVec4(0.0F, 0.0F, 0.0F, 0.0F);
+			builder.putVec4(0.0F, 0.0F, rimStrength, rimWidth);
 			for (int i = 0; i < STAMPS; i++) {
 				builder.putVec4(0.0F, 0.0F, 2.0F, 0.0F);
 			}
@@ -129,7 +132,7 @@ public final class GroundFog {
 		builder.putVec4(amount, bottom, bottom + (float) HEIGHT, threshold);
 		BiomeAtmosphere.fogColor(partial, COLOR);
 		builder.putVec4(COLOR[0], COLOR[1], COLOR[2], 0.0F);
-		builder.putVec4(wrap(camX), wrap(camZ), 0.0F, 0.0F);
+		builder.putVec4(wrap(camX), wrap(camZ), rimStrength, rimWidth);
 
 		builder.putVec4(wrap(Mth.lerp(partial, prevX, curX)), wrap(Mth.lerp(partial, prevZ, curZ)), 0.0F, 1.0F);
 		double now = now();

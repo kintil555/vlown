@@ -57,6 +57,14 @@ public final class Config {
 	public volatile boolean groundFog = true;
 	public volatile int groundFogAmount = 5;
 
+	/** Smooth lighting (ambient occlusion) on leaves and logs. Off = flat light, no dark corners. */
+	public volatile boolean treeAo = false;
+
+	/** Rim light on the world: lightens surfaces that are seen at a grazing angle. */
+	public volatile boolean rim = true;
+	public volatile int rimStrength = 5;
+	public volatile int rimWidth = 5;
+
 	public static Config get() {
 		return instance;
 	}
@@ -110,5 +118,7 @@ public final class Config {
 		biomeSkyAmount = Math.clamp(biomeSkyAmount, 1, 10);
 		hazeAmount = Math.clamp(hazeAmount, 0, 10);
 		groundFogAmount = Math.clamp(groundFogAmount, 1, 10);
+		rimStrength = Math.clamp(rimStrength, 1, 10);
+		rimWidth = Math.clamp(rimWidth, 1, 10);
 	}
 }

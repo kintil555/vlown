@@ -30,7 +30,7 @@ layout(std140) uniform Globals {
     vec4 VlownFog0;
     // Vlown ground fog: rgb = colour.
     vec4 VlownFog1;
-    // Vlown ground fog: xy = camera block x and z wrapped to 1024.
+    // Vlown ground fog: xy = camera block x and z wrapped to 1024. zw = rim light: strength (0 = off) and edge width.
     vec4 VlownFog2;
     // Vlown ground fog: xy = wrapped x and z of a disturbance (the player, then the trail behind), z = its age 0..1
     // (above 1 = unused).

@@ -127,3 +127,30 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     alpha = floor(alpha * DITHER_STEPS + vlownBayer4(gl_FragCoord.xy / cell)) / DITHER_STEPS;
     return mix(rgb, VlownFog1.rgb, alpha);
 }
+
+// Rim light: surfaces seen at a grazing angle are lightened towards the colour of the light they stand in. The
+// normal comes from the screen-space derivatives of the camera-relative position, so no vertex data is needed.
+// Like the fog and the foam the lightening is cut into steps with the Bayer pattern.
+vec3 vlownRim(vec3 rgb, vec3 rel, vec3 light) {
+    float strength = VlownFog2.z;
+    float len = length(rel);
+    if (strength <= 0.0 || len < 0.05) {
+        return rgb;
+    }
+    vec3 n = cross(dFdx(rel), dFdy(rel));
+    float nl = length(n);
+    if (nl < 1.0e-9) {
+        return rgb;
+    }
+    float facing = abs(dot(n / nl, rel / len));
+    float rim = 1.0 - smoothstep(0.0, VlownFog2.w, facing);
+    rim *= rim;
+    // Fades with distance (derivatives get noisy there) and with the darkness of the spot, so caves stay dark.
+    float lit = clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0);
+    rim *= (1.0 - smoothstep(64.0, 160.0, len)) * lit;
+    const float RIM_STEPS = 4.0;
+    float cell = max(VlownParams.x, 1.0);
+    rim = floor(rim * RIM_STEPS + vlownBayer4(gl_FragCoord.xy / cell)) / RIM_STEPS;
+    vec3 tint = mix(vec3(1.0), light / max(max(light.r, max(light.g, light.b)), 0.001), 0.5);
+    return mix(rgb, tint, clamp(rim * strength * 10.0, 0.0, 0.85));
+}

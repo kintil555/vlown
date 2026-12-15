@@ -86,6 +86,13 @@ public final class VlownScreen extends Screen {
 			toggle(page, "Ground fog", () -> c.groundFog, () -> c.groundFog = !c.groundFog, false);
 			slider(page, 1, 10, () -> c.groundFogAmount, "Amount", v -> c.groundFogAmount = v, false);
 		}));
+		modules.add(new Module("Trees", page ->
+				toggle(page, "Tree ambient occlusion", () -> c.treeAo, () -> c.treeAo = !c.treeAo, true)));
+		modules.add(new Module("Rim light", page -> {
+			toggle(page, "Rim light", () -> c.rim, () -> c.rim = !c.rim, false);
+			slider(page, 1, 10, () -> c.rimStrength, "Strength", v -> c.rimStrength = v, false);
+			slider(page, 1, 10, () -> c.rimWidth, "Width", v -> c.rimWidth = v, false);
+		}));
 		modules.add(new Module("Breeze", page -> {
 			toggle(page, "Breeze lines", () -> c.gusts, () -> c.gusts = !c.gusts, false);
 			slider(page, 1, 20, () -> c.gustCount, "Amount", v -> c.gustCount = v, false);
