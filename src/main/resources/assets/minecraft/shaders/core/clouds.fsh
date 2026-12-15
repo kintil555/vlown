@@ -35,8 +35,8 @@ float vnoise(vec3 p) {
 
 // Cloud shape: smooth union of dome-like lobes (flat-ish rounded base, wide shoulders) with billow noise on top,
 // so the surface is one connected mass of round puffs instead of separate balls.
-vec3 dc[12];
-vec3 dr[12];
+vec3 dc[14];
+vec3 dr[14];
 float gR;
 float gH;
 float gSize;
@@ -55,12 +55,12 @@ float cloudField(vec3 rel) {
     float f = -2.0;
     // The underside is not a flat plane: it rises and sinks in broad swells.
     vec3 body = rel;
-    body.y += (vnoise(vec3(rel.x / (gSize * 1.6), rel.z / (gSize * 1.6), vSeed.x * 30.0)) - 0.5) * gH * 0.4;
-    for (int k = 0; k < 12; k++) {
+    body.y += (vnoise(vec3(rel.x / (gSize * 1.6), rel.z / (gSize * 1.6), vSeed.x * 30.0)) - 0.5) * min(gH, gR * 0.6) * 0.35;
+    for (int k = 0; k < 14; k++) {
         vec3 d = body - dc[k];
-        d.y *= d.y < 0.0 ? 3.0 : 1.0;
+        d.y *= d.y < 0.0 ? 2.2 : 1.0;
         float v = 1.0 - length(d / dr[k]);
-        f = k == 0 ? v : smax(f, v, 0.32);
+        f = k == 0 ? v : smax(f, v, 0.1);
     }
     if (f > -0.55) {
         float amp = mix(0.55, 1.0, clamp(rel.y / gH, 0.0, 1.0));
@@ -72,7 +72,7 @@ float cloudField(vec3 rel) {
         // cube grid does not alias it into speckle.
         float w2 = smoothstep(gVs * 1.5, gVs * 3.0, gSize / 2.1);
         float w3 = smoothstep(gVs * 1.5, gVs * 3.0, gSize / 4.4);
-        float n = (billow(sp) - 0.55) * 0.46;
+        float n = (billow(sp) - 0.55) * 0.34;
         n += (billow(sp * 2.1 + 5.0) - 0.55) * 0.22 * w2;
         if (f > -0.25) {
             n += (billow(sp * 4.4 + 9.0) - 0.55) * 0.1 * w3;
@@ -119,22 +119,21 @@ void main() {
 
     // Main body, three wide shoulders low down and two rounded caps on top. Offsets and radii are bounded so the
     // whole cloud stays inside the billboard bounds, and caps stay wide so there are no cones or spikes.
-    // A heap of lobes: big and low at the edge, smaller and higher towards the middle, so the outline has several
-    // distinct peaks and shoulders like a real cumulus, not one dome with bumps.
-    dc[0] = vec3(0.0, H * 0.1, 0.0);
-    dr[0] = vec3(R * 0.62, H * (0.7 + 0.3 * vSeed.z), R * 0.62);
-    for (int k = 1; k < 12; k++) {
+    // Round puffs stacked in three tiers: a wide ring at the base, a middle ring and a few on top. Puffs are nearly
+    // spheres and the union is sharp, so the billows show with creases between them. Tall clouds stack the tiers
+    // higher and tower; flat ones stay low.
+    for (int k = 0; k < 14; k++) {
         float fk = float(k);
         float ang = hash11(vSeed.x * 91.7 + fk * 7.13) * 6.2831853;
         float u1 = hash11(vSeed.y * 53.1 + fk * 3.31);
         float u2 = hash11(vSeed.z * 17.3 + fk * 5.77);
         float u3 = hash11(vSeed.x * 33.3 + fk * 11.3);
-        float off = R * (0.12 + 0.62 * u1);
-        float inner = 1.0 - off / (R * 0.8);
-        float rk = R * (0.2 + 0.26 * u2) * (0.65 + 0.5 * inner);
-        float lift = H * (0.05 + 0.6 * inner * (0.35 + 0.65 * u3));
-        dc[k] = vec3(cos(ang) * off, lift, sin(ang) * off);
-        dr[k] = vec3(rk, H * (0.3 + 0.5 * u2 + 0.25 * inner), rk);
+        float reach = k < 6 ? 0.28 + 0.34 * u1 : (k < 11 ? 0.05 + 0.3 * u1 : 0.16 * u1);
+        float pr = R * (k < 6 ? 0.26 + 0.16 * u2 : (k < 11 ? 0.24 + 0.14 * u2 : 0.17 + 0.1 * u2));
+        float frac = k < 6 ? 0.0 : (k < 11 ? 0.42 : 0.78);
+        float cy = max(pr * 0.45, (H - pr * 1.1) * (frac + 0.12 * u3));
+        dc[k] = vec3(cos(ang) * R * reach, cy, sin(ang) * R * reach);
+        dr[k] = vec3(pr, pr * (0.85 + 0.35 * u3), pr);
     }
 
     // Bounds: all domes grown by one cube. Inside them the ray walks the cube grid.
@@ -205,6 +204,9 @@ void main() {
     vec3 grad = vec3(cloudField(rel + vec3(ge, 0.0, 0.0)) - f0, cloudField(rel + vec3(0.0, ge, 0.0)) - f0, cloudField(rel + vec3(0.0, 0.0, ge)) - f0);
     vec3 smoothN = length(grad) > 1.0e-5 ? -normalize(grad) : vec3(0.0, 1.0, 0.0);
     n = normalize(n * 0.7 + smoothN * 0.3);
+    // Creases between puffs: if the field a few blocks out along the normal is nearly inside the cloud, the point
+    // sits in a cavity and gets the cool shadow of a painted cloud.
+    float cavity = smoothstep(-0.32, -0.04, cloudField(rel + smoothN * max(gSize * 0.5, vs)));
 
     // Light, cut into smooth bands. Higher parts catch more light, the underside less.
     vec3 light = normalize(VlownSun.xyz);
@@ -212,7 +214,7 @@ void main() {
     float hh = clamp((rel.y) / max(H, 1.0), 0.0, 1.0);
     // Large soft patches of light and shade inside the mass, as on a real cumulus.
     float shadePatch = vnoise(rel / (gSize * 1.7) + vSeed * 9.0) - 0.5;
-    float t = clamp(dot(n, light) * 0.5 + 0.5 + 0.12 * hh - 0.06 + shadePatch * 0.18, 0.0, 1.0);
+    float t = clamp(dot(n, light) * 0.5 + 0.5 + 0.2 * hh - 0.1 + shadePatch * 0.12 - cavity * 0.3, 0.0, 1.0);
     float bands = VlownCloud.w;
     float soft = VlownCloud.z;
     float scaled = t * bands;
@@ -220,7 +222,7 @@ void main() {
     float level = (base + smoothstep(0.5 - soft, 0.5 + soft, scaled - base)) / bands;
     level = clamp(level * bands / (bands - 1.0), 0.0, 1.0);
 
-    vec3 c0 = vec3(0.64, 0.75, 0.93);
+    vec3 c0 = vec3(0.60, 0.71, 0.92);
     vec3 c1 = vec3(0.82, 0.89, 0.98);
     vec3 c2 = vec3(0.95, 0.97, 1.00);
     vec3 c3 = vec3(1.00, 0.99, 0.96);
