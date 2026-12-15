@@ -27,7 +27,7 @@ vec2 vlownWind(vec2 world, uint data) {
 }
 
 // How far a vertex leans, in multiples of the wind offset; y is block-local. Twin of Sway.height in Java.
-// Kinds: 1 ground plant, 2 hanging plant, 5 standing sign post.
+// Kinds: 1 ground plant, 2 hanging plant.
 float vlownHeight(uint type, float y) {
     uint kind = (type >> 2u) & 7u;
     float depth = float((type >> 5u) & 7u);
@@ -36,17 +36,15 @@ float vlownHeight(uint type, float y) {
         height = depth + y;
     } else if (kind == 2u) {
         height = depth + 1.0 - y;
-    } else if (kind == 5u) {
-        height = min(y, 0.5833);
     }
     return clamp(height, 0.0, 2.5);
 }
 
-// local is the vertex position inside its block, 0 to 1. Kinds 3 (chain, lantern, ceiling sign) and 4 (wall
-// hanging sign) swing as rigid pendulums: no vertex moves relative to the others. ANGLE twin: Sway.ANGLE.
+// local is the vertex position inside its block, 0 to 1. Kinds 3 (chain, lantern, ceiling sign), 4 (wall hanging
+// sign) and 5 (standing sign) move as rigid bodies: no vertex moves relative to the others. ANGLE twin: Sway.ANGLE.
 vec3 vlownSway(vec3 world, uint type, uint data, vec3 local) {
     uint kind = (type >> 2u) & 7u;
-    if (kind <= 2u || kind == 5u) {
+    if (kind <= 2u) {
         vec2 wind = vlownWind(world.xz, data);
         if (kind == 0u) {
             // Foliage flutters in place and leans downwind.
@@ -58,11 +56,12 @@ vec3 vlownSway(vec3 world, uint type, uint data, vec3 local) {
     vec2 centre = floor(world.xz - local.xz + 0.5) + 0.5;
     vec2 wind = vlownWind(centre, data);
     float mag = length(wind);
-    float pivotY = kind == 4u ? 0.875 : 1.0 + float((type >> 5u) & 7u);
+    float pivotY = kind == 4u ? 0.875 : (kind == 5u ? 0.0 : 1.0 + float((type >> 5u) & 7u));
     if (mag < 1.0e-5 || (kind == 4u && local.y >= 0.874)) {
         return vec3(0.0);
     }
-    float angle = mag * 0.6;
+    // A standing sign tilts downwind, the others swing downwind: opposite rotation.
+    float angle = (kind == 5u ? -0.6 : 0.6) * mag;
     vec3 axis = vec3(-wind.y, 0.0, wind.x) / mag;
     vec3 r = vec3(local.x - 0.5, local.y - pivotY, local.z - 0.5);
     vec3 rotated = r * cos(angle) + cross(axis, r) * sin(angle) + axis * dot(axis, r) * (1.0 - cos(angle));

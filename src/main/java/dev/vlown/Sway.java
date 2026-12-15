@@ -40,14 +40,13 @@ public final class Sway {
 	public static final int SWING = 3;
 	/** Wall hanging sign: the bar stays, the chains and the board swing below it. */
 	public static final int WALL_HANGING = 4;
-	/** Standing sign: the post leans, the board moves as one piece. */
+	/** Standing sign: the whole sign tilts downwind around its base, without bending. */
 	public static final int POST = 5;
 
 	/** Height above the anchor, in blocks, after which the bend stops growing. Same value as in sway.glsl. */
 	private static final float MAX_HEIGHT = 2.5F;
 	/** Local height of the bar of a wall hanging sign; everything below it swings. Same value as in sway.glsl. */
 	public static final float WALL_BAR = 0.875F;
-	private static final float POST_LENGTH = 0.5833F;
 	/** Radians of swing per unit of wind offset. Same value as in sway.glsl. */
 	public static final float ANGLE = 0.6F;
 	/** Longest swinging column that stays joined. */
@@ -76,7 +75,7 @@ public final class Sway {
 			return pack(HANGING, depth(level, pos, Direction.UP, true), hanging);
 		}
 		if (block instanceof StandingSignBlock) {
-			return pack(POST, 0, 0.25F);
+			return pack(POST, 0, 0.5F);
 		}
 		if (isGroundPlant(state)) {
 			return pack(GROUND, depth(level, pos, Direction.DOWN, false), 1.0F);
@@ -102,7 +101,11 @@ public final class Sway {
 
 	/** Local height, relative to this block, of the point the swinging column hangs from. */
 	public static float pivotY(int flags) {
-		return kind(flags) == WALL_HANGING ? WALL_BAR : 1.0F + (flags >> 5 & 7);
+		return switch (kind(flags)) {
+			case WALL_HANGING -> WALL_BAR;
+			case POST -> 0.0F;
+			default -> 1.0F + (flags >> 5 & 7);
+		};
 	}
 
 	/** Strength relative to foliage, or 0 when the block is not a soft hanging plant. */
@@ -164,13 +167,12 @@ public final class Sway {
 		return flags >> 2 & 7;
 	}
 
-	/** How far a point at block-local height y leans, in multiples of the wind offset. Soft plants and posts only. */
+	/** How far a point at block-local height y leans, in multiples of the wind offset. Soft plants only. */
 	public static float height(int flags, float y) {
 		int depth = flags >> 5 & 7;
 		float height = switch (kind(flags)) {
 			case GROUND -> depth + y;
 			case HANGING -> depth + 1.0F - y;
-			case POST -> Math.min(y, POST_LENGTH);
 			default -> 0.0F;
 		};
 		return Math.clamp(height, 0.0F, MAX_HEIGHT);
