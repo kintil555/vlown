@@ -38,7 +38,9 @@ public final class Config {
 	public volatile int gustOpacity = 6;
 
 	public volatile boolean ghibliClouds = true;
-	public volatile int cloudPixel = 3;
+	public volatile int cloudPixel = 6;
+	public volatile int cloudAmount = 5;
+	public volatile int cloudSize = 5;
 	public volatile int cloudBands = 4;
 	public volatile int cloudSoftness = 6;
 
@@ -80,6 +82,8 @@ public final class Config {
 		gustLength = Math.clamp(gustLength, 1, 10);
 		gustOpacity = Math.clamp(gustOpacity, 1, 10);
 		cloudPixel = Math.clamp(cloudPixel, 1, 8);
+		cloudAmount = Math.clamp(cloudAmount, 1, 10);
+		cloudSize = Math.clamp(cloudSize, 1, 10);
 		cloudBands = Math.clamp(cloudBands, 2, 6);
 		cloudSoftness = Math.clamp(cloudSoftness, 1, 10);
 	}

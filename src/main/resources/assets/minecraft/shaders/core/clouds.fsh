@@ -11,8 +11,27 @@ layout(location = 3) flat in vec3 vCenter;
 layout(location = 4) flat in vec3 vRadius;
 layout(location = 5) flat in float vBottom;
 layout(location = 6) flat in vec3 vOrigin;
+layout(location = 7) flat in vec3 vSeed;
 
 layout(location = 0) out vec4 fragColor;
+
+float hash11(float x) {
+    return fract(sin(x * 127.1) * 43758.5453);
+}
+
+float hash31(vec3 p) {
+    return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+float vnoise(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+        mix(mix(hash31(i), hash31(i + vec3(1, 0, 0)), f.x), mix(hash31(i + vec3(0, 1, 0)), hash31(i + vec3(1, 1, 0)), f.x), f.y),
+        mix(mix(hash31(i + vec3(0, 0, 1)), hash31(i + vec3(1, 0, 1)), f.x), mix(hash31(i + vec3(0, 1, 1)), hash31(i + vec3(1, 1, 1)), f.x), f.y),
+        f.z);
+}
 
 void main() {
     float fog = 1.0f - linear_fog_value(vertexDistance, 0, FogCloudsEnd);
@@ -22,8 +41,7 @@ void main() {
         fragColor = color;
         return;
     }
-
-    // Culling 3: fully fogged fragments cost nothing.
+    // Culling: fully fogged fragments cost nothing.
     if (fog <= 0.004) {
         discard;
     }
@@ -31,13 +49,31 @@ void main() {
     vec3 dir = normalize(vWorld);
     vec3 sd = vec3(abs(dir.x) < 1.0e-5 ? 1.0e-5 : dir.x, abs(dir.y) < 1.0e-5 ? 1.0e-5 : dir.y, abs(dir.z) < 1.0e-5 ? 1.0e-5 : dir.z);
 
-    // Bounds: the dome grown by one cube. Inside it the ray walks the cube grid.
+    float R = vRadius.x;
+    float H = vRadius.y;
+
+    // The cloud: one big dome and four smaller ones around it, each with its own size and height.
+    vec3 dc[5];
+    vec3 dr[5];
+    dc[0] = vec3(0.0);
+    dr[0] = vec3(R, H, R);
+    for (int k = 1; k < 5; k++) {
+        float fk = float(k);
+        float ang = hash11(vSeed.x * 91.7 + fk * 7.13) * 6.2831853;
+        float off = R * (0.5 + 0.4 * hash11(vSeed.y * 53.1 + fk * 3.31));
+        float rk = R * (0.30 + 0.28 * hash11(vSeed.z * 17.3 + fk * 5.77));
+        float hk = H * (0.40 + 0.55 * hash11(vSeed.x * 33.3 + fk * 11.3));
+        dc[k] = vec3(cos(ang) * off, 0.0, sin(ang) * off);
+        dr[k] = vec3(rk, hk, rk);
+    }
+
+    // Bounds: all domes grown by one cube. Inside them the ray walks the cube grid.
     float vs = max(VlownCloud.y, 0.25);
-    vec3 rad = vRadius + vs;
+    vec3 rad = vec3(R * 1.45 + vs, H * 1.05 + vs, R * 1.45 + vs);
     vec3 oc = -vCenter / rad;
-    vec3 dr = sd / rad;
-    float a = dot(dr, dr);
-    float b = dot(oc, dr);
+    vec3 rd = sd / rad;
+    float a = dot(rd, rd);
+    float b = dot(oc, rd);
     float c = dot(oc, oc) - 1.0;
     float disc = b * b - a * c;
     if (disc < 0.0) {
@@ -56,17 +92,27 @@ void main() {
     vec3 tDelta = vs / abs(sd);
     vec3 tMax = ((cell + max(stepDir, 0.0)) * vs + vOrigin) / sd;
     vec3 n = vec3(0.0);
-    vec3 hitCenter = vec3(0.0);
+    vec3 rel = vec3(0.0);
     bool found = false;
-    // Culling 4: the walk can never be longer than the ray's span through the bounds.
-    int maxSteps = int(min(96.0, ceil((tEnd - t0) / (vs * 0.5)) + 3.0));
+    // Culling: the walk can never be longer than the ray's span through the bounds.
+    int maxSteps = int(min(220.0, ceil((tEnd - t0) / vs) * 2.0 + 4.0));
     for (int i = 0; i < maxSteps; i++) {
-        vec3 cc = vOrigin + (cell + 0.5) * vs;
-        vec3 q = (cc - vCenter) / vRadius;
-        if (cell.y >= 0.0 && dot(q, q) < 1.0) {
-            found = true;
-            hitCenter = cc;
-            break;
+        if (cell.y >= 0.0) {
+            vec3 cc = vOrigin + (cell + 0.5) * vs;
+            rel = cc - vCenter;
+            float f = -1.0;
+            for (int k = 0; k < 5; k++) {
+                vec3 q = (rel - dc[k]) / dr[k];
+                f = max(f, 1.0 - dot(q, q));
+            }
+            // Lumpy surface: noise only matters close to the edge of the domes.
+            if (f > -0.4) {
+                f += (vnoise(rel * (4.0 / max(R, 1.0)) * 2.5 + vSeed * 40.0) - 0.5) * 0.7;
+            }
+            if (f > 0.0) {
+                found = true;
+                break;
+            }
         }
         float tn = min(tMax.x, min(tMax.y, tMax.z));
         if (tn > tEnd) {
@@ -92,16 +138,15 @@ void main() {
     if (n == vec3(0.0)) {
         n = vec3(0.0, -stepDir.y, 0.0);
     }
-    // Cube faces, leaning a little towards the dome's normal so the whole cloud still reads as one round mass.
-    vec3 dome = normalize((hitCenter - vCenter) / (vRadius * vRadius) + vec3(0.0, 1.0e-4, 0.0));
-    n = normalize(n * 0.7 + dome * 0.3);
+    // Flat shaded cube faces; a touch of the main dome's normal keeps the whole cloud reading as one mass.
+    vec3 dome = normalize(rel / (dr[0] * dr[0]) + vec3(0.0, 1.0e-4, 0.0));
+    n = normalize(n * 0.85 + dome * 0.15);
 
-    // Light: half lambert plus a little sky light, cut into smooth bands.
+    // Light, cut into smooth bands. Higher parts catch more light, the underside less.
     vec3 light = normalize(VlownSun.xyz);
     float day = VlownSun.w;
-    float lit = dot(n, light) * 0.5 + 0.5;
-    float sky = n.y * 0.5 + 0.5;
-    float t = clamp(lit * 0.82 + sky * 0.18, 0.0, 1.0);
+    float hh = clamp((rel.y) / max(H, 1.0), 0.0, 1.0);
+    float t = clamp(dot(n, light) * 0.5 + 0.5 + 0.12 * hh - 0.06, 0.0, 1.0);
     float bands = VlownCloud.w;
     float soft = VlownCloud.z;
     float scaled = t * bands;
@@ -109,20 +154,19 @@ void main() {
     float level = (base + smoothstep(0.5 - soft, 0.5 + soft, scaled - base)) / bands;
     level = clamp(level * bands / (bands - 1.0), 0.0, 1.0);
 
-    vec3 shadow = vec3(0.60, 0.68, 0.87);
-    vec3 mid = vec3(0.88, 0.92, 0.98);
-    vec3 high = vec3(1.0, 0.985, 0.95);
-    vec3 col = level < 0.5 ? mix(shadow, mid, level * 2.0) : mix(mid, high, level * 2.0 - 1.0);
+    vec3 c0 = vec3(0.70, 0.80, 0.95);
+    vec3 c1 = vec3(0.82, 0.90, 0.99);
+    vec3 c2 = vec3(0.92, 0.96, 1.00);
+    vec3 c3 = vec3(1.00, 0.99, 0.96);
+    vec3 col = level < 0.3333 ? mix(c0, c1, level * 3.0) : level < 0.6667 ? mix(c1, c2, level * 3.0 - 1.0) : mix(c2, c3, level * 3.0 - 2.0);
 
     // Warm light near the horizon and a silver edge when the light is behind the cloud.
     float warm = smoothstep(0.4, 0.0, light.y) * day;
     col += vec3(0.28, 0.10, 0.0) * warm * smoothstep(0.45, 1.0, level);
     float edge = pow(1.0 - clamp(abs(dot(n, dir)), 0.0, 1.0), 3.0);
     float glare = pow(max(dot(dir, light), 0.0), 5.0);
-    col += vec3(1.0, 0.92, 0.78) * edge * glare * 0.55 * day;
+    col += vec3(1.0, 0.92, 0.78) * edge * glare * 0.5 * day;
 
     col *= vertexColor.rgb;
-    float alpha = vertexColor.a * 1.15;
-    alpha = clamp(alpha, 0.0, 0.97) * mix(0.8, 1.0, smoothstep(0.0, 0.3, abs(dot(n, dir))));
-    fragColor = vec4(col, alpha * fog);
+    fragColor = vec4(col, clamp(vertexColor.a * 1.2, 0.0, 0.97) * fog);
 }

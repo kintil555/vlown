@@ -69,6 +69,8 @@ public final class VlownScreen extends Screen {
 		}));
 		modules.add(new Module("Clouds", page -> {
 			toggle(page, "Ghibli clouds", () -> c.ghibliClouds, () -> c.ghibliClouds = !c.ghibliClouds, false);
+			slider(page, 1, 10, () -> c.cloudAmount, "Amount", v -> c.cloudAmount = v, false);
+			slider(page, 1, 10, () -> c.cloudSize, "Size", v -> c.cloudSize = v, false);
 			slider(page, 1, 8, () -> c.cloudPixel, "Cube size", v -> c.cloudPixel = v, false);
 			slider(page, 2, 6, () -> c.cloudBands, "Shade bands", v -> c.cloudBands = v, false);
 			slider(page, 1, 10, () -> c.cloudSoftness, "Band smoothness", v -> c.cloudSoftness = v, false);

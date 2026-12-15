@@ -28,6 +28,7 @@ layout(location = 3) flat out vec3 vCenter;
 layout(location = 4) flat out vec3 vRadius;
 layout(location = 5) flat out float vBottom;
 layout(location = 6) flat out vec3 vOrigin;
+layout(location = 7) flat out vec3 vSeed;
 
 /*
 // vertex function below should generate vec3s matching the indices in this array, but using less constants
@@ -114,6 +115,7 @@ void main() {
     vRadius = vec3(1.0);
     vBottom = 0.0;
     vOrigin = vec3(0.0);
+    vSeed = vec3(0.0);
 
     if (VlownCloud.x < 0.5) {
         vec3 faceVertex = vertex((direction * 4) + (isInsideFace ? 3 - quadVertex : quadVertex));
@@ -136,22 +138,30 @@ void main() {
         return;
     }
 
+    // Vanilla cells only say where clouds may be. A few of them start a whole cloud of their own.
     vec2 key = vec2(mod(VlownCloudCell.x + float(cellX), 256.0), mod(VlownCloudCell.y + float(cellZ), 256.0));
     float h1 = hash21(key);
     float h2 = hash21(key + 17.3);
     float h3 = hash21(key + 91.7);
+    float h4 = hash21(key + 53.1);
+    if (h4 > VlownCloudCell.z) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        vertexDistance = 0.0;
+        vertexColor = vec4(0.0);
+        return;
+    }
 
-    float bottom = CloudOffset.y;
-    vec2 cxz = (vec2(cellX, cellZ) + 0.5) * CellSize.xz + CloudOffset.xz + (vec2(h1, h2) - 0.5) * 3.0;
-    float rxz = mix(6.6, 9.6, h3);
-    float ry = mix(3.8, 6.8, h2);
-    vec3 radius = vec3(rxz, ry, rxz * mix(0.85, 1.0, h1));
+    float R = mix(20.0, 52.0, h3 * h3) * VlownCloudCell.w;
+    float H = R * mix(0.6, 1.0, h2);
+    float bottom = CloudOffset.y + h1 * 16.0;
+    vec2 cxz = (vec2(cellX, cellZ) + 0.5) * CellSize.xz + CloudOffset.xz + (vec2(h1, h2) - 0.5) * 8.0;
     vec3 center = vec3(cxz.x, bottom, cxz.y);
+    vec3 radius = vec3(R, H, R);
 
-    // Bounding sphere of the dome plus one cube (the fragment shader grows the dome by a cube), with a perspective margin.
+    // Bounding sphere of all domes plus one cube, with a perspective margin.
     float cube = max(VlownCloud.y, 0.25);
-    vec3 bc = center + vec3(0.0, ry * 0.45, 0.0);
-    float bound = length(vec2(max(radius.x, radius.z) + cube, ry * 0.55 + cube)) * 1.1 + 0.3;
+    vec3 bc = center + vec3(0.0, H * 0.5, 0.0);
+    float bound = length(vec2(R * 1.45 + cube, H * 0.55 + cube)) * 1.1 + 0.3;
 
     // Culling 1: past the cloud fog end everything is invisible.
     float dist = fog_spherical_distance(bc);
@@ -197,4 +207,5 @@ void main() {
     vRadius = radius;
     vBottom = bottom;
     vOrigin = vec3(CloudOffset.x, bottom, CloudOffset.z);
+    vSeed = vec3(h1, h2, h3);
 }
