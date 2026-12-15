@@ -109,8 +109,8 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     float alpha = (1.0 - exp(-tau)) * 0.85;
     // Screen-space Bayer dither, like the foam: the alpha is rounded to a few steps and neighbouring steps mix in the
     // pattern. The fog volume stays soft, and its transparency is visibly dithered. The cell is the Dither size setting.
-    const float STEPS = 6.0;
+    const float DITHER_STEPS = 6.0;
     float cell = max(VlownParams.x, 1.0);
-    alpha = floor(alpha * STEPS + vlownBayer4(gl_FragCoord.xy / cell)) / STEPS;
+    alpha = floor(alpha * DITHER_STEPS + vlownBayer4(gl_FragCoord.xy / cell)) / DITHER_STEPS;
     return mix(rgb, VlownFog1.rgb, alpha);
 }
