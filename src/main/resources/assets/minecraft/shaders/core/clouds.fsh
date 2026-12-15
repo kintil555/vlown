@@ -23,6 +23,11 @@ void main() {
         return;
     }
 
+    // Culling 3: fully fogged fragments cost nothing.
+    if (fog <= 0.004) {
+        discard;
+    }
+
     vec3 dir = normalize(vWorld);
     vec3 sd = vec3(abs(dir.x) < 1.0e-5 ? 1.0e-5 : dir.x, abs(dir.y) < 1.0e-5 ? 1.0e-5 : dir.y, abs(dir.z) < 1.0e-5 ? 1.0e-5 : dir.z);
 
@@ -53,7 +58,9 @@ void main() {
     vec3 n = vec3(0.0);
     vec3 hitCenter = vec3(0.0);
     bool found = false;
-    for (int i = 0; i < 96; i++) {
+    // Culling 4: the walk can never be longer than the ray's span through the bounds.
+    int maxSteps = int(min(96.0, ceil((tEnd - t0) / (vs * 0.5)) + 3.0));
+    for (int i = 0; i < maxSteps; i++) {
         vec3 cc = vOrigin + (cell + 0.5) * vs;
         vec3 q = (cc - vCenter) / vRadius;
         if (cell.y >= 0.0 && dot(q, q) < 1.0) {

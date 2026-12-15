@@ -148,17 +148,49 @@ void main() {
     vec3 radius = vec3(rxz, ry, rxz * mix(0.85, 1.0, h1));
     vec3 center = vec3(cxz.x, bottom, cxz.y);
 
-    // Bounding sphere of the dome, with a margin for perspective.
+    // Bounding sphere of the dome plus one cube (the fragment shader grows the dome by a cube), with a perspective margin.
+    float cube = max(VlownCloud.y, 0.25);
     vec3 bc = center + vec3(0.0, ry * 0.45, 0.0);
-    float bound = length(vec2(max(radius.x, radius.z), ry * 0.55)) * 1.2 + 0.5;
+    float bound = length(vec2(max(radius.x, radius.z) + cube, ry * 0.55 + cube)) * 1.1 + 0.3;
+
+    // Culling 1: past the cloud fog end everything is invisible.
+    float dist = fog_spherical_distance(bc);
+    if (dist - bound > FogCloudsEnd) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        vertexDistance = 0.0;
+        vertexColor = vec4(0.0);
+        return;
+    }
 
     vec3 right = vec3(ModelViewMat[0][0], ModelViewMat[1][0], ModelViewMat[2][0]);
     vec3 up = vec3(ModelViewMat[0][1], ModelViewMat[1][1], ModelViewMat[2][1]);
+
+    // Culling 2: frustum test of the bounding sphere in clip space. Skipped when the camera is close, where the
+    // perspective maths of a sphere breaks down.
+    mat4 viewProj = ProjMat * ModelViewMat;
+    vec4 c0 = viewProj * vec4(bc, 1.0);
+    if (c0.w < -bound) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        vertexDistance = 0.0;
+        vertexColor = vec4(0.0);
+        return;
+    }
+    if (c0.w > bound) {
+        float rx = abs((viewProj * vec4(bc + right * bound, 1.0)).x - c0.x);
+        float ry2 = abs((viewProj * vec4(bc + up * bound, 1.0)).y - c0.y);
+        if (c0.x - rx > c0.w || c0.x + rx < -c0.w || c0.y - ry2 > c0.w || c0.y + ry2 < -c0.w) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            vertexDistance = 0.0;
+            vertexColor = vec4(0.0);
+            return;
+        }
+    }
+
     vec2 corner = quadVertex == 0 ? vec2(-1.0, -1.0) : quadVertex == 1 ? vec2(1.0, -1.0) : quadVertex == 2 ? vec2(1.0, 1.0) : vec2(-1.0, 1.0);
     vec3 pos = bc + (right * corner.x + up * corner.y) * bound;
 
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
-    vertexDistance = fog_spherical_distance(bc);
+    vertexDistance = dist;
     vertexColor = CloudColor;
     vWorld = pos;
     vCenter = center;
