@@ -85,7 +85,7 @@ public final class Sway {
 
 	/** For the bell body only: the frame is a block and must stay still. */
 	public static int bell() {
-		return Config.get().plantSway ? pack(HANGING, 0, 0.4F) : 0;
+		return Config.get().plantSway ? pack(SWING, 0, 1.0F) : 0;
 	}
 
 	public static boolean isSwing(BlockState state) {
