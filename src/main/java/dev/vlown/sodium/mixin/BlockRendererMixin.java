@@ -1,6 +1,7 @@
 package dev.vlown.sodium.mixin;
 
 import dev.vlown.MeshFlags;
+import dev.vlown.Sway;
 import dev.vlown.TreeAo;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
 import net.caffeinemc.mods.sodium.client.model.light.LightMode;
@@ -19,7 +20,7 @@ abstract class BlockRendererMixin extends AbstractBlockRenderContext {
 	@Inject(method = "renderModel", at = @At("HEAD"))
 	private void vlown$begin(BlockStateModel model, BlockState state, BlockPos pos, BlockPos origin, CallbackInfo ci) {
 		int[] current = MeshFlags.CURRENT.get();
-		current[0] = MeshFlags.block(level, pos, state);
+		current[0] = Sway.flags(level, pos, state);
 		current[1] = Float.floatToRawIntBits(origin.getY());
 		current[2] = Float.floatToRawIntBits(origin.getX());
 		current[3] = Float.floatToRawIntBits(origin.getZ());
