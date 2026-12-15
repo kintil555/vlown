@@ -4,8 +4,10 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import net.fabricmc.loader.api.FabricLoader;
 
 /** User settings. Fields are read by chunk builder threads, so they are volatile. */
@@ -64,8 +66,15 @@ public final class Config {
 	}
 
 	public void save() {
+		// Write next to the file and move it over, so a crash mid-write cannot leave a broken config.
+		Path tmp = FILE.resolveSibling("vlown.json.tmp");
 		try {
-			Files.writeString(FILE, GSON.toJson(this));
+			Files.writeString(tmp, GSON.toJson(this));
+			try {
+				Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING);
+			}
 		} catch (IOException e) {
 			System.err.println("[vlown] Could not save config: " + e.getMessage());
 		}

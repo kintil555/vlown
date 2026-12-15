@@ -72,6 +72,14 @@ public final class WaterInteraction {
 	/** Cells along the window border over which waves fade out. */
 	private static final int EDGE_FADE = 12;
 	private static boolean anyWaves;
+	/** Wave height below which the whole field is invisible: one byte of the packed sigmoid does not change. */
+	private static final float IDLE_EPS = 0.05F;
+	/** True while every wave array is zero, so the simulation and the packing can be skipped. */
+	private static boolean idle = true;
+	/** Spare arrays for recenter, so moving the window does not allocate. */
+	private static float[][] s0 = new float[N + 2][N + 2];
+	private static float[][] s1 = new float[N + 2][N + 2];
+	private static float[][] s2 = new float[N + 2][N + 2];
 	private static final Map<UUID, State> STATES = new HashMap<>();
 
 	private static ClientLevel lastLevel;
@@ -127,14 +135,13 @@ public final class WaterInteraction {
 			recenter(bx - BLOCKS / 2, bz - BLOCKS / 2);
 		}
 
+		boolean maskDirty = moved || tickId % 10 == 0;
 		int surfaceY = surfaceBlockY(level, local);
-		if (surfaceY != Integer.MIN_VALUE) {
-			if (surfaceY != waterY) {
-				waterY = surfaceY;
-				updateMask(level);
-			}
+		if (surfaceY != Integer.MIN_VALUE && surfaceY != waterY) {
+			waterY = surfaceY;
+			maskDirty = true;
 		}
-		if (moved || tickId % 10 == 0) {
+		if (maskDirty) {
 			updateMask(level);
 		}
 
@@ -167,7 +174,8 @@ public final class WaterInteraction {
 			double mz = z - s.prevZ;
 			double speed = Math.sqrt(mx * mx + mz * mz);
 
-			double surface = surfaceHeight(level, player);
+			// Only entities the game says are in water need the column scan; land mobs skip it.
+			double surface = player.isInWater() ? surfaceHeight(level, player) : Double.NaN;
 			double depth = Double.isNaN(surface) ? 0.0 : surface - player.getY();
 			// Same rule as Wakes: in water, with the top of the hitbox above the surface. Boats float with their hull
 			// barely under it, so they have no minimum depth; players and mobs need more than wet toes.
@@ -212,8 +220,27 @@ public final class WaterInteraction {
 		}
 		STATES.values().removeIf(s -> s.seen != tickId);
 
+		if (idle) {
+			return;
+		}
 		step();
-		pack();
+		if (pack() < IDLE_EPS) {
+			settle();
+		}
+	}
+
+	/** Waves are gone: zero everything once, and from now on skip the simulation until the next impulse. */
+	private static void settle() {
+		for (int z = 0; z < N + 2; z++) {
+			java.util.Arrays.fill(u0[z], 0.0F);
+			java.util.Arrays.fill(u1[z], 0.0F);
+			java.util.Arrays.fill(u2[z], 0.0F);
+			java.util.Arrays.fill(INITIAL[z], 0.0F);
+		}
+		java.util.Arrays.fill(PACKED, 0x80808080);
+		java.util.Arrays.fill(FRONT, 0);
+		anyWaves = false;
+		idle = true;
 	}
 
 	private static void clear() {
@@ -229,6 +256,7 @@ public final class WaterInteraction {
 		java.util.Arrays.fill(PACKED, 0x80808080);
 		java.util.Arrays.fill(FRONT, 0);
 		anyWaves = false;
+		idle = true;
 	}
 
 	private static boolean inWindow(double x, double z) {
@@ -240,9 +268,14 @@ public final class WaterInteraction {
 		if (active) {
 			int dx = (newX - originX) * RES;
 			int dz = (newZ - originZ) * RES;
-			float[][] n0 = new float[N + 2][N + 2];
-			float[][] n1 = new float[N + 2][N + 2];
-			float[][] n2 = new float[N + 2][N + 2];
+			float[][] n0 = s0;
+			float[][] n1 = s1;
+			float[][] n2 = s2;
+			for (int z = 0; z < N + 2; z++) {
+				java.util.Arrays.fill(n0[z], 0.0F);
+				java.util.Arrays.fill(n1[z], 0.0F);
+				java.util.Arrays.fill(n2[z], 0.0F);
+			}
 			for (int z = 1; z <= N; z++) {
 				for (int x = 1; x <= N; x++) {
 					int ox = x + dx;
@@ -254,6 +287,9 @@ public final class WaterInteraction {
 					}
 				}
 			}
+			s0 = u0;
+			s1 = u1;
+			s2 = u2;
 			u0 = n0;
 			u1 = n1;
 			u2 = n2;
@@ -293,6 +329,7 @@ public final class WaterInteraction {
 				int z = cz + j;
 				if (x >= 0 && x < N && z >= 0 && z < N && WATER[(z / RES) * BLOCKS + (x / RES)]) {
 					INITIAL[z + 1][x + 1] = Math.max(INITIAL[z + 1][x + 1], value);
+					idle = false;
 				}
 			}
 		}
@@ -362,10 +399,11 @@ public final class WaterInteraction {
 	 * disturbed region (blurred wave height above a threshold) into four bits per half resolution cell. The shader draws the
 	 * continuous foam line of the V and of splashes along the smooth contour of that region.
 	 */
-	private static void pack() {
+	private static float pack() {
 		java.util.Arrays.fill(PACKED, 0);
 		java.util.Arrays.fill(FRONT, 0);
 		boolean any = false;
+		float peak = 0.0F;
 		for (int z = 0; z < N; z++) {
 			for (int x = 0; x < N; x++) {
 				float avg = (u0[z + 1][x + 1] + u1[z + 1][x + 1] + u2[z + 1][x + 1]) / 3.0F;
@@ -378,11 +416,12 @@ public final class WaterInteraction {
 				float height = Math.abs(avg);
 				AMPLITUDE[idx] = height;
 				any |= height > FRONT_THRESHOLD;
+				peak = Math.max(peak, Math.max(height, Math.abs(u0[z + 1][x + 1])));
 			}
 		}
 		anyWaves = any;
 		if (!any) {
-			return;
+			return peak;
 		}
 		// A round blur closes the gaps where the wave height crosses zero and rounds off the outline of the wake.
 		for (int pass = 0; pass < BLUR_PASSES; pass++) {
@@ -400,6 +439,7 @@ public final class WaterInteraction {
 				FRONT[idx >> 3] |= level << (4 * (idx & 7));
 			}
 		}
+		return peak;
 	}
 
 	private static int edgeDistance(int x, int z) {
@@ -493,7 +533,8 @@ public final class WaterInteraction {
 		builder.putVec4(Math.max(1, c.ditherSize), FOAM_WIDTHS[Math.clamp(c.foamWidth, 0, 3)],
 				(float) (now() % 4096.0), 0.0F);
 		boolean on = active && c.interaction && lastLevel != null;
-		builder.putVec4(Math.floorMod(originX, 1024), Math.floorMod(originZ, 1024), on ? 1.0F : 0.0F,
+		// Grid valid only while waves exist; the shader then skips every wave field lookup on calm water.
+		builder.putVec4(Math.floorMod(originX, 1024), Math.floorMod(originZ, 1024), on && !idle ? 1.0F : 0.0F,
 				on && anyWaves ? 1.0F : 0.0F);
 		for (int i = 0; i < GRID_IVEC4S; i++) {
 			if (on) {

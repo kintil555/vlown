@@ -34,6 +34,8 @@ public final class FallingLeaves {
 	private static int lastHurtTime;
 	private static double spawnBudget;
 	private static double attachBudget;
+	private static double scanTimer;
+	private static BlockPos cachedLeaf;
 
 	private FallingLeaves() {
 	}
@@ -51,6 +53,8 @@ public final class FallingLeaves {
 		if (level != lastLevel) {
 			FALLING.clear();
 			CLINGING.clear();
+			cachedLeaf = null;
+			scanTimer = 0.0;
 			lastLevel = level;
 		}
 		if (!config.fallingLeaves || level == null || player == null) {
@@ -109,20 +113,13 @@ public final class FallingLeaves {
 		if (!config.leavesOnPlayer || player.isSpectator()) {
 			return;
 		}
-		AABB box = player.getBoundingBox();
-		AABB zone = new AABB(box.minX - 0.2, box.minY, box.minZ - 0.2, box.maxX + 0.2, box.maxY + 1.6, box.maxZ + 0.2);
-		BlockPos leafPos = null;
-		BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
-		for (int x = (int) Math.floor(zone.minX); x <= (int) Math.floor(zone.maxX) && leafPos == null; x++) {
-			for (int y = (int) Math.floor(zone.minY); y <= (int) Math.floor(zone.maxY) && leafPos == null; y++) {
-				for (int z = (int) Math.floor(zone.minZ); z <= (int) Math.floor(zone.maxZ); z++) {
-					if (level.getBlockState(cell.set(x, y, z)).getBlock() instanceof LeavesBlock) {
-						leafPos = cell.immutable();
-						break;
-					}
-				}
-			}
+		// The block scan runs ten times a second instead of every frame.
+		scanTimer -= delta;
+		if (scanTimer <= 0.0) {
+			scanTimer = 0.1;
+			cachedLeaf = findLeaf(level, player);
 		}
+		BlockPos leafPos = cachedLeaf;
 		if (leafPos == null) {
 			attachBudget = 0.0;
 			return;
@@ -146,6 +143,23 @@ public final class FallingLeaves {
 				CLINGING.add(particle);
 			}
 		}
+	}
+
+	/** First leaf block in the zone around the player's head and shoulders, or null. */
+	private static BlockPos findLeaf(ClientLevel level, LocalPlayer player) {
+		AABB box = player.getBoundingBox();
+		AABB zone = new AABB(box.minX - 0.2, box.minY, box.minZ - 0.2, box.maxX + 0.2, box.maxY + 1.6, box.maxZ + 0.2);
+		BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
+		for (int x = (int) Math.floor(zone.minX); x <= (int) Math.floor(zone.maxX); x++) {
+			for (int y = (int) Math.floor(zone.minY); y <= (int) Math.floor(zone.maxY); y++) {
+				for (int z = (int) Math.floor(zone.minZ); z <= (int) Math.floor(zone.maxZ); z++) {
+					if (level.getBlockState(cell.set(x, y, z)).getBlock() instanceof LeavesBlock) {
+						return cell.immutable();
+					}
+				}
+			}
+		}
+		return null;
 	}
 
 	/** The leaves are shaken off when the player takes damage. */

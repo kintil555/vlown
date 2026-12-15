@@ -96,6 +96,11 @@ public final class WindGusts {
 		double baseAlpha = lifeFade * config.gustOpacity / 10.0;
 
 		Vec3 previous = path(gust, age, age);
+		// Past the fade distance (plus the length of the trail and its curl) nothing of the gust is visible.
+		double reach = FADE_END + trail * SPEED + 2.0;
+		if (previous.distanceToSqr(eye) > reach * reach) {
+			return;
+		}
 		Vec3 previousSide = Vec3.ZERO;
 		for (int i = 1; i <= SEGMENTS; i++) {
 			double u = i / (double) SEGMENTS;

@@ -170,10 +170,17 @@ public final class VlownScreen extends Screen {
 		if (step == 0) {
 			return false;
 		}
-		if (mouseX < left + pageX() - 6) {
-			listScroll += step;
+		boolean list = mouseX < left + pageX() - 6;
+		int max = list ? Math.max(0, modules.size() - visibleRows) : Math.max(0, page().size() - pageRows);
+		int current = list ? listScroll : pageScroll;
+		int next = Math.clamp(current + step, 0, max);
+		if (next == current) {
+			return true;
+		}
+		if (list) {
+			listScroll = next;
 		} else {
-			pageScroll += step;
+			pageScroll = next;
 		}
 		rebuildWidgets();
 		return true;
