@@ -156,7 +156,7 @@ public final class BiomeAtmosphere {
 		}
 		// Caves and tunnels keep their own look: only sky-lit places take the biome colour.
 		int sky = level.getBrightness(LightLayer.SKY, BlockPos.containing(player.getX(), player.getEyeY(), player.getZ()));
-		target[EXPOSURE] = Mth.clamp((sky - 6) / 9.0F, 0.0F, 1.0F);
+		target[EXPOSURE] = Math.clamp((sky - 6) / 9.0F, 0.0F, 1.0F);
 	}
 
 	private static float get(int index, float partial) {
@@ -230,7 +230,7 @@ public final class BiomeAtmosphere {
 		for (int i = 0; i < FOG_KINDS; i++) {
 			sum += get(FOG + i, partial);
 		}
-		return Mth.clamp(sum, 0.0F, 1.0F) * Mth.clamp((get(EXPOSURE, partial) - 0.3F) / 0.7F, 0.0F, 1.0F);
+		return Math.clamp(sum, 0.0F, 1.0F) * Math.clamp((get(EXPOSURE, partial) - 0.3F) / 0.7F, 0.0F, 1.0F);
 	}
 
 	/** Colour of the ground fog: the biome's, lit like the vanilla fog is. */
@@ -252,7 +252,7 @@ public final class BiomeAtmosphere {
 			g = FOG_COLORS[0][1];
 			b = FOG_COLORS[0][2];
 		}
-		float light = Mth.clamp(fogBrightness * 1.15F, 0.10F, 1.0F);
+		float light = Math.clamp(fogBrightness * 1.15F, 0.10F, 1.0F);
 		out[0] = Mth.lerp(0.25F, r / sum * light, lastFog[0]);
 		out[1] = Mth.lerp(0.25F, g / sum * light, lastFog[1]);
 		out[2] = Mth.lerp(0.25F, b / sum * light, lastFog[2]);

@@ -110,7 +110,7 @@ public final class GroundFog {
 		Config c = Config.get();
 		float amount = c.groundFog && groundKnown ? BiomeAtmosphere.fogAmount(partial) : 0.0F;
 		double alt = camY - groundY;
-		amount *= 1.0F - Mth.clamp((float) ((alt - 6.0) / 16.0), 0.0F, 1.0F);
+		amount *= 1.0F - Math.clamp((float) ((alt - 6.0) / 16.0), 0.0F, 1.0F);
 		if (amount < 0.01F) {
 			builder.putVec4(0.0F, 0.0F, 0.0F, 1.0F);
 			builder.putVec4(0.0F, 0.0F, 0.0F, 0.0F);
