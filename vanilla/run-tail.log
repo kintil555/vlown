@@ -1,150 +1,53 @@
-  	private static void vlown$copy(ChunkVertexEncoder.Vertex from, ChunkVertexEncoder.Vertex to, CallbackInfo ci) {
-  	                                                                                 ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:11: error: package ChunkVertexEncoder does not exist
-  @Mixin(value = ChunkVertexEncoder.Vertex.class, remap = false)
-                                   ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:21: error: package ChunkVertexEncoder does not exist
-  		for (ChunkVertexEncoder.Vertex vertex : quad) {
-  		                       ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:31: error: cannot find symbol
-  	private void vlown$wrapEncoder(CallbackInfoReturnable<ChunkVertexEncoder> cir) {
-  	                                                      ^
-    symbol:   class ChunkVertexEncoder
-    location: class CompactChunkVertexMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:35: error: cannot find symbol
-  	private void vlown$begin(LevelSlice level, BlockState blockState, FluidState fluidState, BlockPos blockPos,
-  	                         ^
-    symbol:   class LevelSlice
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:36: error: cannot find symbol
-  			BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material,
-  			                 ^
-    symbol:   class TranslucentGeometryCollector
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:36: error: cannot find symbol
-  			BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material,
-  			                                                         ^
-    symbol:   class ChunkModelBuilder
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:36: error: cannot find symbol
-  			BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material,
-  			                                                                                        ^
-    symbol:   class Material
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:37: error: cannot find symbol
-  			ColorProvider<FluidState> colorProvider, FluidModel model, CallbackInfo ci) {
-  			^
-    symbol:   class ColorProvider
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:42: error: cannot find symbol
-  	private void vlown$direction(ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter,
-  	                             ^
-    symbol:   class ModelQuadViewMutable
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:42: error: cannot find symbol
-  	private void vlown$direction(ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter,
-  	                                                        ^
-    symbol:   class LevelSlice
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:42: error: cannot find symbol
-  	private void vlown$direction(ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter,
-  	                                                                                        ^
-    symbol:   class LightPipeline
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:43: error: cannot find symbol
-  			Direction direction, ModelQuadFacing facing, float brightness, ColorProvider<FluidState> colorProvider,
-  			                     ^
-    symbol:   class ModelQuadFacing
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:43: error: cannot find symbol
-  			Direction direction, ModelQuadFacing facing, float brightness, ColorProvider<FluidState> colorProvider,
-  			                                                               ^
-    symbol:   class ColorProvider
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:49: error: cannot find symbol
-  	private void vlown$markTopFace(ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material,
-  	                               ^
-    symbol:   class ChunkModelBuilder
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:49: error: cannot find symbol
-  	private void vlown$markTopFace(ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material,
-  	                                                          ^
-    symbol:   class TranslucentGeometryCollector
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:49: error: cannot find symbol
-  	private void vlown$markTopFace(ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material,
-  	                                                                                                  ^
-    symbol:   class Material
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:50: error: cannot find symbol
-  			BlockPos offset, ModelQuadView quad, ModelQuadFacing facing, boolean flip, CallbackInfo ci) {
-  			                 ^
-    symbol:   class ModelQuadView
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:50: error: cannot find symbol
-  			BlockPos offset, ModelQuadView quad, ModelQuadFacing facing, boolean flip, CallbackInfo ci) {
-  			                                     ^
-    symbol:   class ModelQuadFacing
-    location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:16: error: cannot find symbol
-  	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal,
-  	                                                               ^
-    symbol:   class ModelQuadFacing
-    location: class TranslucentGeometryCollectorMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:20: error: cannot find symbol
-  	private static final int VLOWN_OLD_STRIDE = CompactChunkVertex.STRIDE;
-  	                                            ^
-    symbol:   variable CompactChunkVertex
-    location: class CompactChunkVertexMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:32: error: cannot find symbol
-  		ChunkVertexEncoder original = cir.getReturnValue();
-  		^
-    symbol:   class ChunkVertexEncoder
-    location: class CompactChunkVertexMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:20: error: cannot find symbol
-  		current[0] = Sway.flags(level, pos, state);
-  		                        ^
-    symbol:   variable level
-    location: class BlockRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:16: error: cannot find symbol
-  abstract class BlockRendererMixin extends AbstractBlockRenderContext {
-                                            ^
-    symbol: class AbstractBlockRenderContext
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:17: error: cannot find symbol
-  @Mixin(value = CompactChunkVertex.class, remap = false)
-                 ^
-    symbol: class CompactChunkVertex
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:26: error: cannot find symbol
-  @Mixin(value = DefaultFluidRenderer.class, remap = false)
-                 ^
-    symbol: class DefaultFluidRenderer
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/SodiumTerrainPipelinesMixin.java:13: error: cannot find symbol
-  @Mixin(value = SodiumTerrainPipelines.class, remap = false)
-                 ^
-    symbol: class SodiumTerrainPipelines
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:13: error: cannot find symbol
-  @Mixin(value = TranslucentGeometryCollector.class, remap = false)
-                 ^
-    symbol: class TranslucentGeometryCollector
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultChunkRendererMixin.java:12: error: cannot find symbol
-  @Mixin(value = DefaultChunkRenderer.class, remap = false)
-                 ^
-    symbol: class DefaultChunkRenderer
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:11: error: cannot find symbol
-  @Mixin(value = ChunkMeshBufferBuilder.class, remap = false)
-                 ^
-    symbol: class ChunkMeshBufferBuilder
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:15: error: cannot find symbol
-  @Mixin(value = BlockRenderer.class, remap = false)
-                 ^
-    symbol: class BlockRenderer
-  Note: Some input files use or override a deprecated API.
-  Note: Recompile with -Xlint:deprecation for details.
-  58 errors
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.8.2-bin.zip
+..............10%..............20%...............30%..............40%...............50%..............60%...............70%..............80%...............90%..............100%
+
+Welcome to Gradle 9.8.2!
+
+Here are the highlights of this release:
+ - Java 27 support
+ - Maven mirror settings reuse
+ - Linked problem locations in build output
+
+For more details see https://docs.gradle.org/9.8.2/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+A problem occurred configuring root project 'vlown'.
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not resolve com.google.code.gson:gson:2.14.0.
+     Required by:
+         buildscript of root project 'vlown' > net.fabricmc.fabric-loom:net.fabricmc.fabric-loom.gradle.plugin:1.19-SNAPSHOT:20261201.160004-7 > net.fabricmc:fabric-loom:1.19.7
+      > Could not resolve com.google.code.gson:gson:2.14.0.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom'.
+               > Received status code 429 from server: Too Many Requests
+   > Could not resolve org.ow2.asm:asm:9.10.1.
+     Required by:
+         buildscript of root project 'vlown' > net.fabricmc.fabric-loom:net.fabricmc.fabric-loom.gradle.plugin:1.19-SNAPSHOT:20261201.160004-7 > net.fabricmc:fabric-loom:1.19.7
+      > Could not resolve org.ow2.asm:asm:9.10.1.
+         > Could not parse POM https://maven.fabricmc.net/org/ow2/asm/asm/9.10.1/asm-9.10.1.pom
+            > Could not resolve org.ow2:ow2:1.5.1.
+               > Could not resolve org.ow2:ow2:1.5.1.
+                  > Could not get resource 'https://repo.maven.apache.org/maven2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom'.
+                     > Could not GET 'https://repo.maven.apache.org/maven2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom'.
+                        > Received status code 429 from server: Too Many Requests
+   > Could not resolve org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.10.
+     Required by:
+         buildscript of root project 'vlown' > net.fabricmc.fabric-loom:net.fabricmc.fabric-loom.gradle.plugin:1.19-SNAPSHOT:20261201.160004-7 > net.fabricmc:fabric-loom:1.19.7
+      > Could not resolve org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.10.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.10/kotlin-metadata-jvm-2.4.10.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.10/kotlin-metadata-jvm-2.4.10.pom'.
+               > Received status code 429 from server: Too Many Requests
+> There are 22 more failures with identical causes.
 
 * Try:
-> Check your code and dependencies to fix the compilation error(s)
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
 
-BUILD FAILED in 30s
-1 actionable task: 1 executed
+BUILD FAILED in 12s
