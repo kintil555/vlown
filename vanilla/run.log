@@ -17,16 +17,12 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 Fabric Loom: 1.19.7
 
 > Task :compileJava
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline does not exist
-import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
-                                                                      ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.model does not exist
-import net.caffeinemc.mods.sodium.client.render.model.AbstractBlockRenderContext;
-                                                     ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:16: error: cannot find symbol
-abstract class BlockRendererMixin extends AbstractBlockRenderContext {
-                                          ^
-  symbol: class AbstractBlockRenderContext
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
+import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
+                                                                   ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:14: error: package ChunkVertexEncoder does not exist
+	static void stamp(ChunkVertexEncoder.Vertex[] quad) {
+	                                    ^
 /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
                                                                    ^
@@ -38,53 +34,6 @@ import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl.Compact
 	                                                      ^
   symbol:   class ChunkVertexEncoder
   location: class CompactChunkVertexMixin
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/SodiumTerrainPipelinesMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.shader does not exist
-import net.caffeinemc.mods.sodium.client.render.chunk.shader.SodiumTerrainPipelines;
-                                                            ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:4: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
-import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-                                                                   ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
-import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-                                                                   ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:27: error: package ChunkVertexEncoder does not exist
-	private static void vlown$copy(ChunkVertexEncoder.Vertex from, ChunkVertexEncoder.Vertex to, CallbackInfo ci) {
-	                                                 ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:27: error: package ChunkVertexEncoder does not exist
-	private static void vlown$copy(ChunkVertexEncoder.Vertex from, ChunkVertexEncoder.Vertex to, CallbackInfo ci) {
-	                                                                                 ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:14: error: package ChunkVertexEncoder does not exist
-	static void stamp(ChunkVertexEncoder.Vertex[] quad) {
-	                                    ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:4: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder does not exist
-import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
-                                                                    ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
-import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-                                                                   ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:14: error: package ChunkVertexEncoder does not exist
-	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, int materialBits, CallbackInfo ci) {
-	                                           ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:4: error: package net.caffeinemc.mods.sodium.client.model.quad.properties does not exist
-import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
-                                                              ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting does not exist
-import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
-                                                                         ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
-import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-                                                                   ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:16: error: package ChunkVertexEncoder does not exist
-	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal,
-	                                           ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:16: error: cannot find symbol
-	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal,
-	                                                               ^
-  symbol:   class ModelQuadFacing
-  location: class TranslucentGeometryCollectorMixin
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultChunkRendererMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk does not exist
-import net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer;
-                                                     ^
 /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:4: error: package net.caffeinemc.mods.sodium.client.model.color does not exist
 import net.caffeinemc.mods.sodium.client.model.color.ColorProvider;
                                                     ^
@@ -190,25 +139,69 @@ import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 			                                     ^
   symbol:   class ModelQuadFacing
   location: class DefaultFluidRendererMixin
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:15: error: cannot find symbol
-@Mixin(value = BlockRenderer.class, remap = false)
-               ^
-  symbol: class BlockRenderer
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/SodiumTerrainPipelinesMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.shader does not exist
+import net.caffeinemc.mods.sodium.client.render.chunk.shader.SodiumTerrainPipelines;
+                                                            ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:4: error: package net.caffeinemc.mods.sodium.client.model.quad.properties does not exist
+import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
+                                                              ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting does not exist
+import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
+                                                                         ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
+import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
+                                                                   ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:16: error: package ChunkVertexEncoder does not exist
+	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal,
+	                                           ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:16: error: cannot find symbol
+	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal,
+	                                                               ^
+  symbol:   class ModelQuadFacing
+  location: class TranslucentGeometryCollectorMixin
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultChunkRendererMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk does not exist
+import net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer;
+                                                     ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:4: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder does not exist
+import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
+                                                                    ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
+import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
+                                                                   ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:14: error: package ChunkVertexEncoder does not exist
+	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, int materialBits, CallbackInfo ci) {
+	                                           ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline does not exist
+import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
+                                                                      ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.model does not exist
+import net.caffeinemc.mods.sodium.client.render.model.AbstractBlockRenderContext;
+                                                     ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:16: error: cannot find symbol
+abstract class BlockRendererMixin extends AbstractBlockRenderContext {
+                                          ^
+  symbol: class AbstractBlockRenderContext
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:4: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
+import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
+                                                                   ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:27: error: package ChunkVertexEncoder does not exist
+	private static void vlown$copy(ChunkVertexEncoder.Vertex from, ChunkVertexEncoder.Vertex to, CallbackInfo ci) {
+	                                                 ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:27: error: package ChunkVertexEncoder does not exist
+	private static void vlown$copy(ChunkVertexEncoder.Vertex from, ChunkVertexEncoder.Vertex to, CallbackInfo ci) {
+	                                                                                 ^
 /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:17: error: cannot find symbol
 @Mixin(value = CompactChunkVertex.class, remap = false)
                ^
   symbol: class CompactChunkVertex
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:26: error: cannot find symbol
+@Mixin(value = DefaultFluidRenderer.class, remap = false)
+               ^
+  symbol: class DefaultFluidRenderer
 /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/SodiumTerrainPipelinesMixin.java:13: error: cannot find symbol
 @Mixin(value = SodiumTerrainPipelines.class, remap = false)
                ^
   symbol: class SodiumTerrainPipelines
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:11: error: package ChunkVertexEncoder does not exist
-@Mixin(value = ChunkVertexEncoder.Vertex.class, remap = false)
-                                 ^
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:11: error: cannot find symbol
-@Mixin(value = ChunkMeshBufferBuilder.class, remap = false)
-               ^
-  symbol: class ChunkMeshBufferBuilder
 /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:13: error: cannot find symbol
 @Mixin(value = TranslucentGeometryCollector.class, remap = false)
                ^
@@ -217,15 +210,20 @@ import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 @Mixin(value = DefaultChunkRenderer.class, remap = false)
                ^
   symbol: class DefaultChunkRenderer
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:26: error: cannot find symbol
-@Mixin(value = DefaultFluidRenderer.class, remap = false)
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:11: error: cannot find symbol
+@Mixin(value = ChunkMeshBufferBuilder.class, remap = false)
                ^
-  symbol: class DefaultFluidRenderer
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:20: error: cannot find symbol
-		current[0] = Sway.flags(level, pos, state);
-		                        ^
-  symbol:   variable level
-  location: class BlockRendererMixin
+  symbol: class ChunkMeshBufferBuilder
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:15: error: cannot find symbol
+@Mixin(value = BlockRenderer.class, remap = false)
+               ^
+  symbol: class BlockRenderer
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:11: error: package ChunkVertexEncoder does not exist
+@Mixin(value = ChunkVertexEncoder.Vertex.class, remap = false)
+                                 ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:21: error: package ChunkVertexEncoder does not exist
+		for (ChunkVertexEncoder.Vertex vertex : quad) {
+		                       ^
 /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:20: error: cannot find symbol
 	private static final int VLOWN_OLD_STRIDE = CompactChunkVertex.STRIDE;
 	                                            ^
@@ -236,9 +234,11 @@ import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 		^
   symbol:   class ChunkVertexEncoder
   location: class CompactChunkVertexMixin
-/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:19: error: package ChunkVertexEncoder does not exist
-		for (ChunkVertexEncoder.Vertex vertex : quad) {
-		                       ^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:20: error: cannot find symbol
+		current[0] = Sway.flags(level, pos, state);
+		                        ^
+  symbol:   variable level
+  location: class BlockRendererMixin
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 58 errors
@@ -252,60 +252,18 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
 > Compilation failed; see the compiler output below.
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline does not exist
-  import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
-                                                                        ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.model does not exist
-  import net.caffeinemc.mods.sodium.client.render.model.AbstractBlockRenderContext;
-                                                       ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
+  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
+                                                                     ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:14: error: package ChunkVertexEncoder does not exist
+  	static void stamp(ChunkVertexEncoder.Vertex[] quad) {
+  	                                    ^
   /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
   import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
                                                                      ^
   /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:7: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl does not exist
   import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl.CompactChunkVertex;
                                                                           ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/SodiumTerrainPipelinesMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.shader does not exist
-  import net.caffeinemc.mods.sodium.client.render.chunk.shader.SodiumTerrainPipelines;
-                                                              ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:4: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
-  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-                                                                     ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
-  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-                                                                     ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:27: error: package ChunkVertexEncoder does not exist
-  	private static void vlown$copy(ChunkVertexEncoder.Vertex from, ChunkVertexEncoder.Vertex to, CallbackInfo ci) {
-  	                                                 ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:27: error: package ChunkVertexEncoder does not exist
-  	private static void vlown$copy(ChunkVertexEncoder.Vertex from, ChunkVertexEncoder.Vertex to, CallbackInfo ci) {
-  	                                                                                 ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:14: error: package ChunkVertexEncoder does not exist
-  	static void stamp(ChunkVertexEncoder.Vertex[] quad) {
-  	                                    ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:4: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder does not exist
-  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
-                                                                      ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
-  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-                                                                     ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:14: error: package ChunkVertexEncoder does not exist
-  	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, int materialBits, CallbackInfo ci) {
-  	                                           ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:4: error: package net.caffeinemc.mods.sodium.client.model.quad.properties does not exist
-  import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
-                                                                ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting does not exist
-  import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
-                                                                           ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
-  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-                                                                     ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:16: error: package ChunkVertexEncoder does not exist
-  	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal,
-  	                                           ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultChunkRendererMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk does not exist
-  import net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer;
-                                                       ^
   /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:4: error: package net.caffeinemc.mods.sodium.client.model.color does not exist
   import net.caffeinemc.mods.sodium.client.model.color.ColorProvider;
                                                       ^
@@ -336,54 +294,59 @@ Execution failed for task ':compileJava' (registered by plugin class 'org.gradle
   /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:13: error: package net.caffeinemc.mods.sodium.client.world does not exist
   import net.caffeinemc.mods.sodium.client.world.LevelSlice;
                                                 ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/SodiumTerrainPipelinesMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.shader does not exist
+  import net.caffeinemc.mods.sodium.client.render.chunk.shader.SodiumTerrainPipelines;
+                                                              ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:4: error: package net.caffeinemc.mods.sodium.client.model.quad.properties does not exist
+  import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
+                                                                ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting does not exist
+  import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
+                                                                           ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
+  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
+                                                                     ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:16: error: package ChunkVertexEncoder does not exist
+  	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal,
+  	                                           ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultChunkRendererMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.chunk does not exist
+  import net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer;
+                                                       ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:4: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder does not exist
+  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
+                                                                      ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
+  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
+                                                                     ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:14: error: package ChunkVertexEncoder does not exist
+  	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, int materialBits, CallbackInfo ci) {
+  	                                           ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:5: error: package net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline does not exist
+  import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
+                                                                        ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:6: error: package net.caffeinemc.mods.sodium.client.render.model does not exist
+  import net.caffeinemc.mods.sodium.client.render.model.AbstractBlockRenderContext;
+                                                       ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:4: error: package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format does not exist
+  import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
+                                                                     ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:27: error: package ChunkVertexEncoder does not exist
+  	private static void vlown$copy(ChunkVertexEncoder.Vertex from, ChunkVertexEncoder.Vertex to, CallbackInfo ci) {
+  	                                                 ^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:27: error: package ChunkVertexEncoder does not exist
+  	private static void vlown$copy(ChunkVertexEncoder.Vertex from, ChunkVertexEncoder.Vertex to, CallbackInfo ci) {
+  	                                                                                 ^
   /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/VertexMixin.java:11: error: package ChunkVertexEncoder does not exist
   @Mixin(value = ChunkVertexEncoder.Vertex.class, remap = false)
                                    ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:19: error: package ChunkVertexEncoder does not exist
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/FlaggedVertex.java:21: error: package ChunkVertexEncoder does not exist
   		for (ChunkVertexEncoder.Vertex vertex : quad) {
   		                       ^
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:16: error: cannot find symbol
-  abstract class BlockRendererMixin extends AbstractBlockRenderContext {
-                                            ^
-    symbol: class AbstractBlockRenderContext
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:15: error: cannot find symbol
-  @Mixin(value = BlockRenderer.class, remap = false)
-                 ^
-    symbol: class BlockRenderer
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:17: error: cannot find symbol
-  @Mixin(value = CompactChunkVertex.class, remap = false)
-                 ^
-    symbol: class CompactChunkVertex
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/SodiumTerrainPipelinesMixin.java:13: error: cannot find symbol
-  @Mixin(value = SodiumTerrainPipelines.class, remap = false)
-                 ^
-    symbol: class SodiumTerrainPipelines
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:11: error: cannot find symbol
-  @Mixin(value = ChunkMeshBufferBuilder.class, remap = false)
-                 ^
-    symbol: class ChunkMeshBufferBuilder
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:13: error: cannot find symbol
-  @Mixin(value = TranslucentGeometryCollector.class, remap = false)
-                 ^
-    symbol: class TranslucentGeometryCollector
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultChunkRendererMixin.java:12: error: cannot find symbol
-  @Mixin(value = DefaultChunkRenderer.class, remap = false)
-                 ^
-    symbol: class DefaultChunkRenderer
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:26: error: cannot find symbol
-  @Mixin(value = DefaultFluidRenderer.class, remap = false)
-                 ^
-    symbol: class DefaultFluidRenderer
   /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:31: error: cannot find symbol
   	private void vlown$wrapEncoder(CallbackInfoReturnable<ChunkVertexEncoder> cir) {
   	                                                      ^
     symbol:   class ChunkVertexEncoder
     location: class CompactChunkVertexMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:16: error: cannot find symbol
-  	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal,
-  	                                                               ^
-    symbol:   class ModelQuadFacing
-    location: class TranslucentGeometryCollectorMixin
   /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:35: error: cannot find symbol
   	private void vlown$begin(LevelSlice level, BlockState blockState, FluidState fluidState, BlockPos blockPos,
   	                         ^
@@ -459,11 +422,11 @@ Execution failed for task ':compileJava' (registered by plugin class 'org.gradle
   			                                     ^
     symbol:   class ModelQuadFacing
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:20: error: cannot find symbol
-  		current[0] = Sway.flags(level, pos, state);
-  		                        ^
-    symbol:   variable level
-    location: class BlockRendererMixin
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:16: error: cannot find symbol
+  	private void vlown$stamp(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal,
+  	                                                               ^
+    symbol:   class ModelQuadFacing
+    location: class TranslucentGeometryCollectorMixin
   /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:20: error: cannot find symbol
   	private static final int VLOWN_OLD_STRIDE = CompactChunkVertex.STRIDE;
   	                                            ^
@@ -474,6 +437,43 @@ Execution failed for task ':compileJava' (registered by plugin class 'org.gradle
   		^
     symbol:   class ChunkVertexEncoder
     location: class CompactChunkVertexMixin
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:20: error: cannot find symbol
+  		current[0] = Sway.flags(level, pos, state);
+  		                        ^
+    symbol:   variable level
+    location: class BlockRendererMixin
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:16: error: cannot find symbol
+  abstract class BlockRendererMixin extends AbstractBlockRenderContext {
+                                            ^
+    symbol: class AbstractBlockRenderContext
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/CompactChunkVertexMixin.java:17: error: cannot find symbol
+  @Mixin(value = CompactChunkVertex.class, remap = false)
+                 ^
+    symbol: class CompactChunkVertex
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:26: error: cannot find symbol
+  @Mixin(value = DefaultFluidRenderer.class, remap = false)
+                 ^
+    symbol: class DefaultFluidRenderer
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/SodiumTerrainPipelinesMixin.java:13: error: cannot find symbol
+  @Mixin(value = SodiumTerrainPipelines.class, remap = false)
+                 ^
+    symbol: class SodiumTerrainPipelines
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/TranslucentGeometryCollectorMixin.java:13: error: cannot find symbol
+  @Mixin(value = TranslucentGeometryCollector.class, remap = false)
+                 ^
+    symbol: class TranslucentGeometryCollector
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultChunkRendererMixin.java:12: error: cannot find symbol
+  @Mixin(value = DefaultChunkRenderer.class, remap = false)
+                 ^
+    symbol: class DefaultChunkRenderer
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/ChunkMeshBufferBuilderMixin.java:11: error: cannot find symbol
+  @Mixin(value = ChunkMeshBufferBuilder.class, remap = false)
+                 ^
+    symbol: class ChunkMeshBufferBuilder
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/BlockRendererMixin.java:15: error: cannot find symbol
+  @Mixin(value = BlockRenderer.class, remap = false)
+                 ^
+    symbol: class BlockRenderer
   Note: Some input files use or override a deprecated API.
   Note: Recompile with -Xlint:deprecation for details.
   58 errors
@@ -482,5 +482,5 @@ Execution failed for task ':compileJava' (registered by plugin class 'org.gradle
 > Check your code and dependencies to fix the compilation error(s)
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 
-BUILD FAILED in 28s
+BUILD FAILED in 30s
 1 actionable task: 1 executed
