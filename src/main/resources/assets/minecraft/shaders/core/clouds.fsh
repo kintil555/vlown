@@ -40,6 +40,7 @@ vec3 dr[6];
 float gR;
 float gH;
 float gSize;
+float gVs;
 
 float smax(float a, float b, float k) {
     float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0);
@@ -58,11 +59,26 @@ float cloudField(vec3 rel) {
         float v = 1.0 - length(d / dr[k]);
         f = k == 0 ? v : smax(f, v, 0.32);
     }
-    if (f > -0.5) {
-        float amp = mix(0.5, 1.0, clamp(rel.y / gH, 0.0, 1.0));
-        float b1 = billow(rel / gSize + vSeed * 40.0);
-        float b2 = billow(rel / (gSize * 0.45) + vSeed * 17.0 + 5.0);
-        f += ((b1 - 0.55) * 0.5 + (b2 - 0.55) * 0.24) * amp;
+    if (f > -0.55) {
+        float amp = mix(0.55, 1.0, clamp(rel.y / gH, 0.0, 1.0));
+        vec3 sp = rel / gSize + vSeed * 40.0;
+        // Domain warp: puffs get uneven sizes and lean, instead of evenly spaced round balls.
+        float wv = vnoise(sp * 0.7 + 3.1) - 0.5;
+        sp += vec3(wv, -wv * 0.7, wv * 0.5) * 2.2;
+        // Fractal billows, large to small. An octave whose wavelength is below the cube size fades out, so the
+        // cube grid does not alias it into speckle.
+        float w2 = smoothstep(gVs * 1.5, gVs * 3.0, gSize / 2.1);
+        float w3 = smoothstep(gVs * 1.5, gVs * 3.0, gSize / 4.4);
+        float n = (billow(sp) - 0.55) * 0.46;
+        n += (billow(sp * 2.1 + 5.0) - 0.55) * 0.22 * w2;
+        if (f > -0.25) {
+            n += (billow(sp * 4.4 + 9.0) - 0.55) * 0.1 * w3;
+        }
+        f += n * amp + 0.04;
+        // Erosion: the thin outer skin frays into wisps with fine noise, deep inside nothing changes.
+        if (f < 0.4) {
+            f -= vnoise(sp * 8.0 + 13.0) * 0.22 * (1.0 - smoothstep(0.0, 0.4, f)) * w3;
+        }
     }
     return f;
 }
@@ -114,7 +130,8 @@ void main() {
     // Bounds: all domes grown by one cube. Inside them the ray walks the cube grid.
     float vs = max(VlownCloud.y, 0.25);
     gSize = max(R * 0.3, vs * 3.0);
-    vec3 rad = vec3(R * 1.45 + vs, H * 1.5 + vs, R * 1.45 + vs);
+    gVs = vs;
+    vec3 rad = vec3(R * 1.6 + vs, H * 1.5 + vs, R * 1.6 + vs);
     vec3 oc = -vCenter / rad;
     vec3 rd = sd / rad;
     float a = dot(rd, rd);
@@ -183,7 +200,9 @@ void main() {
     vec3 light = normalize(VlownSun.xyz);
     float day = VlownSun.w;
     float hh = clamp((rel.y) / max(H, 1.0), 0.0, 1.0);
-    float t = clamp(dot(n, light) * 0.5 + 0.5 + 0.12 * hh - 0.06, 0.0, 1.0);
+    // Large soft patches of light and shade inside the mass, as on a real cumulus.
+    float shadePatch = vnoise(rel / (gSize * 1.7) + vSeed * 9.0) - 0.5;
+    float t = clamp(dot(n, light) * 0.5 + 0.5 + 0.12 * hh - 0.06 + shadePatch * 0.18, 0.0, 1.0);
     float bands = VlownCloud.w;
     float soft = VlownCloud.z;
     float scaled = t * bands;

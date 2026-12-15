@@ -163,7 +163,7 @@ void main() {
     // Bounding sphere of all domes plus one cube, with a perspective margin.
     float cube = max(VlownCloud.y, 0.25);
     vec3 bc = center + vec3(0.0, H * 0.7, 0.0);
-    float bound = length(vec2(R * 1.45 + cube, H * 0.85 + cube)) * 1.1 + 0.3;
+    float bound = length(vec2(R * 1.6 + cube, H * 0.85 + cube)) * 1.1 + 0.3;
 
     // Culling 1: past the cloud fog end everything is invisible.
     float dist = fog_spherical_distance(bc);
