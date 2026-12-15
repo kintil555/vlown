@@ -65,7 +65,7 @@ void main() {
     vlownWorld = world.xz;
     vlownTint = _vert_color.rgb;
     if ((vlownType & 3u) == 1u) {
-        position += vlownSway(world, vlownType, vlownData, float((a_Vlown >> 16u) & 0xFFu) * 0.01);
+        position += vlownSway(world, vlownType, vlownData, vec3(float((a_Vlown >> 24u) & 0xFu) / 15.0, float((a_Vlown >> 16u) & 0xFFu) / 255.0, float((a_Vlown >> 28u) & 0xFu) / 15.0));
     }
 
     v_FragDistance = getFragDistance(position);

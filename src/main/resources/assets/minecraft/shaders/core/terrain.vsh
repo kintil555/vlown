@@ -106,7 +106,7 @@ void main() {
     vlownLocal = vertexData.vlownLocal;
     vlownWorld = world.xz;
     if ((vertexData.vlownType & 3u) == 1u) {
-        pos += vlownSway(world, vlownType, vlownData, vlownHeight(vlownType, vertexData.vlownY));
+        pos += vlownSway(world, vlownType, vlownData, vec3(vertexData.vlownLocal.x, vertexData.vlownY, vertexData.vlownLocal.y));
     }
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 

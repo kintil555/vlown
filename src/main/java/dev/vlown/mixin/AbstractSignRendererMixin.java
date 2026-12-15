@@ -27,7 +27,12 @@ abstract class AbstractSignRendererMixin {
 		}
 		BlockState block = minecraft.level.getBlockState(state.blockPos);
 		int flags = Sway.flags(minecraft.level, state.blockPos, block);
-		SwayPose.sign(poseStack, state.blockPos, flags);
+		int kind = Sway.kind(flags);
+		if (kind == Sway.SWING || kind == Sway.WALL_HANGING) {
+			SwayPose.swing(poseStack, state.blockPos, flags, Sway.pivotY(flags));
+		} else {
+			SwayPose.sign(poseStack, state.blockPos, flags);
+		}
 	}
 
 	@Inject(method = "submit(Lnet/minecraft/client/renderer/blockentity/state/SignRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At("RETURN"))

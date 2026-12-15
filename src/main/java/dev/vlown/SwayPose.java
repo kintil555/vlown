@@ -28,12 +28,12 @@ public final class SwayPose {
 		if (wind == null) {
 			return;
 		}
-		float angle = (float) Math.hypot(wind[0], wind[1]);
-		if (angle < 1.0E-4F) {
+		float length = (float) Math.hypot(wind[0], wind[1]);
+		if (length < 1.0E-5F) {
 			return;
 		}
 		pose.mulPose(new Matrix4f().translate(0.5F, pivotY, 0.5F)
-				.rotate(angle, -wind[1] / angle, 0.0F, wind[0] / angle)
+				.rotate(length * Sway.ANGLE, -wind[1] / length, 0.0F, wind[0] / length)
 				.translate(-0.5F, -pivotY, -0.5F));
 	}
 

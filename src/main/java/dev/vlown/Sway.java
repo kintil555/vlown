@@ -36,24 +36,22 @@ public final class Sway {
 	public static final int GROUND = 1;
 	/** Soft plants: bend, anchored at the top. */
 	public static final int HANGING = 2;
-	/* From here on the kinds are solid objects: only their link (chain, post) leans, the body moves unchanged. */
-	public static final int CHAIN = 3;
-	/** Hanging lantern or ceiling hanging sign: the chain leans, the body below it moves as one piece. */
-	public static final int DROP = 4;
-	/** Wall hanging sign: the bar stays, the chains lean, the board moves as one piece. */
-	public static final int WALL_HANGING = 5;
+	/** Solid hanging objects (chain, lantern, ceiling hanging sign): the whole column swings like a pendulum. */
+	public static final int SWING = 3;
+	/** Wall hanging sign: the bar stays, the chains and the board swing below it. */
+	public static final int WALL_HANGING = 4;
 	/** Standing sign: the post leans, the board moves as one piece. */
-	public static final int POST = 6;
+	public static final int POST = 5;
 
-	/** Height above the anchor, in blocks, after which the bend stops growing. Same values as in sway.glsl. */
+	/** Height above the anchor, in blocks, after which the bend stops growing. Same value as in sway.glsl. */
 	private static final float MAX_HEIGHT = 2.5F;
-	private static final float WALL_BAR = 0.875F;
-	/** Lengths of the flexible parts, measured on the vanilla block models. */
-	private static final float WALL_LINK = 0.25F;
-	private static final float DROP_LINK = 0.375F;
+	/** Local height of the bar of a wall hanging sign; everything below it swings. Same value as in sway.glsl. */
+	public static final float WALL_BAR = 0.875F;
 	private static final float POST_LENGTH = 0.5833F;
-	/** Lean of a chain per block of its length. */
-	private static final float CHAIN_LEAN = 0.3F;
+	/** Radians of swing per unit of wind offset. Same value as in sway.glsl. */
+	public static final float ANGLE = 0.6F;
+	/** Longest swinging column that stays joined. */
+	private static final int MAX_DEPTH = 6;
 
 	private Sway() {
 	}
@@ -68,13 +66,14 @@ public final class Sway {
 			return 0;
 		}
 		if (block instanceof WallHangingSignBlock) {
-			return pack(WALL_HANGING, 0, 1.5F);
+			return pack(WALL_HANGING, 0, 1.0F);
+		}
+		if (isSwing(state)) {
+			return pack(SWING, swingDepth(level, pos), 1.0F);
 		}
 		float hanging = hangingScale(state);
 		if (hanging > 0.0F) {
-			int kind = block instanceof ChainBlock ? CHAIN
-					: block instanceof LanternBlock || block instanceof CeilingHangingSignBlock ? DROP : HANGING;
-			return pack(kind, depth(level, pos, Direction.UP, true), hanging);
+			return pack(HANGING, depth(level, pos, Direction.UP, true), hanging);
 		}
 		if (block instanceof StandingSignBlock) {
 			return pack(POST, 0, 0.25F);
@@ -90,18 +89,25 @@ public final class Sway {
 		return Config.get().plantSway ? pack(HANGING, 0, 0.4F) : 0;
 	}
 
-	/** Strength relative to foliage, or 0 when the block does not hang. */
-	private static float hangingScale(BlockState state) {
+	public static boolean isSwing(BlockState state) {
 		Block block = state.getBlock();
 		if (block instanceof LanternBlock) {
-			return state.getValue(LanternBlock.HANGING) ? 1.5F : 0.0F;
+			return state.getValue(LanternBlock.HANGING);
 		}
 		if (block instanceof ChainBlock) {
-			return state.getValue(ChainBlock.AXIS) == Direction.Axis.Y ? 1.5F : 0.0F;
+			return state.getValue(ChainBlock.AXIS) == Direction.Axis.Y;
 		}
-		if (block instanceof CeilingHangingSignBlock) {
-			return 1.5F;
-		}
+		return block instanceof CeilingHangingSignBlock;
+	}
+
+	/** Local height, relative to this block, of the point the swinging column hangs from. */
+	public static float pivotY(int flags) {
+		return kind(flags) == WALL_HANGING ? WALL_BAR : 1.0F + (flags >> 5 & 7);
+	}
+
+	/** Strength relative to foliage, or 0 when the block is not a soft hanging plant. */
+	private static float hangingScale(BlockState state) {
+		Block block = state.getBlock();
 		if (block instanceof MangrovePropaguleBlock) {
 			return state.getValue(MangrovePropaguleBlock.HANGING) ? 0.6F : 0.0F;
 		}
@@ -125,13 +131,22 @@ public final class Sway {
 				|| block instanceof TwistingVinesPlantBlock;
 	}
 
+	private static int swingDepth(BlockGetter level, BlockPos pos) {
+		BlockPos.MutableBlockPos next = pos.mutable();
+		int depth = 0;
+		while (depth < MAX_DEPTH && isSwing(level.getBlockState(next.move(Direction.UP)))) {
+			depth++;
+		}
+		return depth;
+	}
+
 	/** Number of blocks of the same column between this one and its anchor, so segments stay joined. */
 	private static int depth(BlockGetter level, BlockPos pos, Direction towardsAnchor, boolean hanging) {
 		BlockPos.MutableBlockPos next = pos.mutable();
 		int depth = 0;
-		while (depth < 3) {
+		while (depth < MAX_DEPTH) {
 			BlockState state = level.getBlockState(next.move(towardsAnchor));
-			if (!(hanging ? hangingScale(state) > 0.0F : isGroundPlant(state))) {
+			if (!(hanging ? hangingScale(state) > 0.0F || isSwing(state) : isGroundPlant(state))) {
 				break;
 			}
 			depth++;
@@ -149,15 +164,12 @@ public final class Sway {
 		return flags >> 2 & 7;
 	}
 
-	/** How far a point at block-local height y leans, in multiples of the wind offset. */
+	/** How far a point at block-local height y leans, in multiples of the wind offset. Soft plants and posts only. */
 	public static float height(int flags, float y) {
-		int depth = flags >> 5 & 3;
+		int depth = flags >> 5 & 7;
 		float height = switch (kind(flags)) {
 			case GROUND -> depth + y;
 			case HANGING -> depth + 1.0F - y;
-			case CHAIN -> CHAIN_LEAN * (depth + 1.0F - y);
-			case DROP -> CHAIN_LEAN * depth + Math.clamp(1.0F - y, 0.0F, DROP_LINK);
-			case WALL_HANGING -> Math.clamp(WALL_BAR - y, 0.0F, WALL_LINK);
 			case POST -> Math.min(y, POST_LENGTH);
 			default -> 0.0F;
 		};

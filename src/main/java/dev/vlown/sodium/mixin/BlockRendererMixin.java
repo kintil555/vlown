@@ -19,6 +19,8 @@ abstract class BlockRendererMixin extends AbstractBlockRenderContext {
 		int[] current = MeshFlags.CURRENT.get();
 		current[0] = Sway.flags(level, pos, state);
 		current[1] = Float.floatToRawIntBits(origin.getY());
+		current[2] = Float.floatToRawIntBits(origin.getX());
+		current[3] = Float.floatToRawIntBits(origin.getZ());
 	}
 
 	@Inject(method = "renderModel", at = @At("RETURN"))

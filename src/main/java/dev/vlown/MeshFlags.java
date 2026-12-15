@@ -20,9 +20,9 @@ public final class MeshFlags {
 
 	/**
 	 * [0] = value for the face being meshed on this thread: low byte type, next byte data, 0 means none.
-	 * [1] = float bits of the block's Y in the section, used by the Sodium path.
+	 * [1..3] = float bits of the block's Y, X and Z in the section, used by the Sodium path.
 	 */
-	public static final ThreadLocal<int[]> CURRENT = ThreadLocal.withInitial(() -> new int[2]);
+	public static final ThreadLocal<int[]> CURRENT = ThreadLocal.withInitial(() -> new int[4]);
 
 	private static final int[][] NEIGHBORS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
 

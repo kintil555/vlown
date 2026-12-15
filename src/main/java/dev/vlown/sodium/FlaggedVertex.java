@@ -14,12 +14,19 @@ public interface FlaggedVertex {
 	static void stamp(ChunkVertexEncoder.Vertex[] quad) {
 		int[] current = MeshFlags.CURRENT.get();
 		int flags = current[0];
-		boolean anchored = (flags & 3) == MeshFlags.LEAVES && Sway.kind(flags) != Sway.FOLIAGE;
+		boolean sways = (flags & 3) == MeshFlags.LEAVES && Sway.kind(flags) != Sway.FOLIAGE;
+		float originX = Float.intBitsToFloat(current[2]);
 		float originY = Float.intBitsToFloat(current[1]);
+		float originZ = Float.intBitsToFloat(current[3]);
 		for (ChunkVertexEncoder.Vertex vertex : quad) {
-			// Bits 16-23: height from the anchor in hundredths of a block.
-			int height = anchored ? Math.round(Sway.height(flags, vertex.y - originY) * 100.0F) : 0;
-			((FlaggedVertex) vertex).vlown$flags(flags | height << 16);
+			int local = 0;
+			if (sways) {
+				// Bits 16-23: block-local y in 1/255; bits 24-27 and 28-31: block-local x and z in 1/15.
+				local = Math.round(Math.clamp(vertex.y - originY, 0.0F, 1.0F) * 255.0F)
+						| Math.round(Math.clamp(vertex.x - originX, 0.0F, 1.0F) * 15.0F) << 8
+						| Math.round(Math.clamp(vertex.z - originZ, 0.0F, 1.0F) * 15.0F) << 12;
+			}
+			((FlaggedVertex) vertex).vlown$flags(flags | local << 16);
 		}
 	}
 }
