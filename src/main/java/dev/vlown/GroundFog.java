@@ -152,9 +152,9 @@ public final class GroundFog {
 	/** Always writes the full size so the layout never changes. */
 	public static void write(Std140Builder builder) {
 		Config c = Config.get();
-		// Rim light rides in the zw of the third vec4: strength (0 = off) and the width of the lit edge band.
+		// Rim light rides in the zw of the third vec4: strength (0 = off) and the width of the edge line in blocks.
 		float rimStrength = c.rim ? c.rimStrength * 0.08F : 0.0F;
-		float rimWidth = Mth.lerp((c.rimWidth - 1) / 9.0F, 0.15F, 0.6F);
+		float rimWidth = Mth.lerp((c.rimWidth - 1) / 9.0F, 0.02F, 0.12F);
 		// The fog is part of the world: it only depends on the biome, never on where the camera is.
 		float amount = c.groundFog && groundKnown ? BiomeAtmosphere.fogAmount(partial) : 0.0F;
 		int base = Mth.floor(camY) - 128;

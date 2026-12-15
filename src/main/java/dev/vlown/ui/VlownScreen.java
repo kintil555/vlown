@@ -89,7 +89,7 @@ public final class VlownScreen extends Screen {
 		modules.add(new Module("Trees", page ->
 				toggle(page, "Tree ambient occlusion", () -> c.treeAo, () -> c.treeAo = !c.treeAo, true)));
 		modules.add(new Module("Rim light", page -> {
-			toggle(page, "Rim light", () -> c.rim, () -> c.rim = !c.rim, false);
+			toggle(page, "Rim light", () -> c.rim, () -> c.rim = !c.rim, true);
 			slider(page, 1, 10, () -> c.rimStrength, "Strength", v -> c.rimStrength = v, false);
 			slider(page, 1, 10, () -> c.rimWidth, "Width", v -> c.rimWidth = v, false);
 		}));

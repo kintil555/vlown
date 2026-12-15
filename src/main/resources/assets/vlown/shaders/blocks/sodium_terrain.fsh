@@ -169,7 +169,7 @@ void main() {
 #endif
 
 #ifndef OIT_ALPHA_ONLY
-    color.rgb = vlownRim(color.rgb, vlownRel, vlownLight.rgb);
+    color.rgb = vlownRim(color.rgb, vlownRel, vlownLight.rgb, vlownType);
     color.rgb = vlownGroundFog(color.rgb, vlownRel);
 #endif
 

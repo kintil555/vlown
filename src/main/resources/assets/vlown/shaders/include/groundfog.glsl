@@ -152,29 +152,57 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     return mix(rgb, VlownFog1.rgb, alpha);
 }
 
-// Rim light: surfaces seen at a grazing angle are lightened towards the colour of the light they stand in. The
-// normal comes from the screen-space derivatives of the camera-relative position, so no vertex data is needed.
-// Like the fog and the foam the lightening is cut into steps with the Bayer pattern.
-vec3 vlownRim(vec3 rgb, vec3 rel, vec3 light) {
+// Rim light: a thin bright line along the outer edges of blocks. The mesh marks, per block, which of its six sides are
+// not covered by another full block (bits 2-7 of the type byte of a plain block, order W, E, N, S, down, up). An edge
+// of a face is lit when the block on the other side of that edge is open, so corners and silhouettes get a line while
+// flat ground and inner corners stay clean. The face and the position inside the block come from the derivatives of
+// the camera-relative position, so no other vertex data is needed.
+float vlownEdgeLine(float dist, float width, float aa) {
+    return 1.0 - smoothstep(width - 0.5 * aa, width + 0.5 * aa, dist);
+}
+
+vec3 vlownRim(vec3 rgb, vec3 rel, vec3 light, uint type) {
     float strength = VlownFog2.z;
+    if (strength <= 0.0 || (type & 3u) != 0u) {
+        return rgb;
+    }
+    uint mask = (type >> 2u) & 63u;
     float len = length(rel);
-    if (strength <= 0.0 || len < 0.05) {
+    if (mask == 0u || len < 0.05 || len > 128.0) {
         return rgb;
     }
     vec3 n = cross(dFdx(rel), dFdy(rel));
     float nl = length(n);
-    if (nl < 1.0e-9) {
+    if (nl < 1.0e-12) {
         return rgb;
     }
-    float facing = abs(dot(n / nl, rel / len));
-    float rim = 1.0 - smoothstep(0.0, VlownFog2.w, facing);
-    rim *= rim;
-    // Fades with distance (derivatives get noisy there) and with the darkness of the spot, so caves stay dark.
+    vec3 an = abs(n / nl);
+    // Position inside the block: the camera block is a whole number, so only the camera offset matters.
+    vec3 f = fract(rel - CameraOffset);
+    // At least about one pixel wide, however far away.
+    vec3 aa = fwidth(rel);
+    float line = 0.0;
+    if (an.x < 0.5) {
+        float w = max(VlownFog2.w, 1.2 * aa.x);
+        if ((mask & 1u) != 0u) { line = max(line, vlownEdgeLine(f.x, w, aa.x)); }
+        if ((mask & 2u) != 0u) { line = max(line, vlownEdgeLine(1.0 - f.x, w, aa.x)); }
+    }
+    if (an.z < 0.5) {
+        float w = max(VlownFog2.w, 1.2 * aa.z);
+        if ((mask & 4u) != 0u) { line = max(line, vlownEdgeLine(f.z, w, aa.z)); }
+        if ((mask & 8u) != 0u) { line = max(line, vlownEdgeLine(1.0 - f.z, w, aa.z)); }
+    }
+    if (an.y < 0.5) {
+        float w = max(VlownFog2.w, 1.2 * aa.y);
+        if ((mask & 16u) != 0u) { line = max(line, vlownEdgeLine(f.y, w, aa.y)); }
+        if ((mask & 32u) != 0u) { line = max(line, vlownEdgeLine(1.0 - f.y, w, aa.y)); }
+    }
+    if (line <= 0.0) {
+        return rgb;
+    }
+    // Lit by the light of the spot, so caves keep dark lines, and gone far away.
     float lit = clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0);
-    rim *= (1.0 - smoothstep(64.0, 160.0, len)) * lit;
-    const float RIM_STEPS = 4.0;
-    float cell = max(VlownParams.x, 1.0);
-    rim = floor(rim * RIM_STEPS + vlownBayer4(gl_FragCoord.xy / cell)) / RIM_STEPS;
+    line *= (1.0 - smoothstep(48.0, 128.0, len)) * lit;
     vec3 tint = mix(vec3(1.0), light / max(max(light.r, max(light.g, light.b)), 0.001), 0.5);
-    return mix(rgb, tint, clamp(rim * strength * 10.0, 0.0, 0.85));
+    return mix(rgb, tint, clamp(line * strength * 10.0, 0.0, 0.9));
 }
