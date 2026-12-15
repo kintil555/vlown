@@ -10,6 +10,7 @@ layout(location = 2) in vec3 vWorld;
 layout(location = 3) flat in vec3 vCenter;
 layout(location = 4) flat in vec3 vRadius;
 layout(location = 5) flat in float vBottom;
+layout(location = 6) flat in vec3 vOrigin;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -22,17 +23,14 @@ void main() {
         return;
     }
 
-    // Pixel size: the ray is cast through the centre of a block of screen pixels.
-    float px = max(VlownCloud.y, 1.0);
-    vec2 fc = gl_FragCoord.xy;
-    vec2 snapped = (floor(fc / px) + 0.5) * px;
-    vec2 d = snapped - fc;
-    vec3 point = vWorld + dFdx(vWorld) * d.x + dFdy(vWorld) * d.y;
-    vec3 dir = normalize(point);
+    vec3 dir = normalize(vWorld);
+    vec3 sd = vec3(abs(dir.x) < 1.0e-5 ? 1.0e-5 : dir.x, abs(dir.y) < 1.0e-5 ? 1.0e-5 : dir.y, abs(dir.z) < 1.0e-5 ? 1.0e-5 : dir.z);
 
-    // Ellipsoid centred on the bottom plane, cut flat there.
-    vec3 oc = -vCenter / vRadius;
-    vec3 dr = dir / vRadius;
+    // Bounds: the dome grown by one cube. Inside it the ray walks the cube grid.
+    float vs = max(VlownCloud.y, 0.25);
+    vec3 rad = vRadius + vs;
+    vec3 oc = -vCenter / rad;
+    vec3 dr = sd / rad;
     float a = dot(dr, dr);
     float b = dot(oc, dr);
     float c = dot(oc, oc) - 1.0;
@@ -41,28 +39,55 @@ void main() {
         discard;
     }
     float root = sqrt(disc);
-    float tEnter = (-b - root) / a;
-    float tExit = (-b + root) / a;
-    bool plane = false;
-    if (abs(dir.y) > 1.0e-4) {
-        float tp = vBottom / dir.y;
-        if (dir.y > 0.0) {
-            if (tp > tEnter) {
-                tEnter = tp;
-                plane = true;
-            }
-        } else {
-            tExit = min(tExit, tp);
-        }
-    } else if (vBottom > 0.0) {
-        discard;
-    }
-    if (tEnter < 0.0 || tEnter > tExit) {
+    float t0 = max((-b - root) / a, 0.0);
+    float tEnd = (-b + root) / a;
+    if (tEnd <= t0) {
         discard;
     }
 
-    vec3 hit = dir * tEnter;
-    vec3 n = plane ? vec3(0.0, -1.0, 0.0) : normalize((hit - vCenter) / (vRadius * vRadius));
+    vec3 stepDir = vec3(sd.x > 0.0 ? 1.0 : -1.0, sd.y > 0.0 ? 1.0 : -1.0, sd.z > 0.0 ? 1.0 : -1.0);
+    vec3 p = sd * (t0 + 1.0e-3);
+    vec3 cell = floor((p - vOrigin) / vs);
+    vec3 tDelta = vs / abs(sd);
+    vec3 tMax = ((cell + max(stepDir, 0.0)) * vs + vOrigin) / sd;
+    vec3 n = vec3(0.0);
+    vec3 hitCenter = vec3(0.0);
+    bool found = false;
+    for (int i = 0; i < 96; i++) {
+        vec3 cc = vOrigin + (cell + 0.5) * vs;
+        vec3 q = (cc - vCenter) / vRadius;
+        if (cell.y >= 0.0 && dot(q, q) < 1.0) {
+            found = true;
+            hitCenter = cc;
+            break;
+        }
+        float tn = min(tMax.x, min(tMax.y, tMax.z));
+        if (tn > tEnd) {
+            break;
+        }
+        if (tMax.x <= tMax.y && tMax.x <= tMax.z) {
+            cell.x += stepDir.x;
+            tMax.x += tDelta.x;
+            n = vec3(-stepDir.x, 0.0, 0.0);
+        } else if (tMax.y <= tMax.z) {
+            cell.y += stepDir.y;
+            tMax.y += tDelta.y;
+            n = vec3(0.0, -stepDir.y, 0.0);
+        } else {
+            cell.z += stepDir.z;
+            tMax.z += tDelta.z;
+            n = vec3(0.0, 0.0, -stepDir.z);
+        }
+    }
+    if (!found) {
+        discard;
+    }
+    if (n == vec3(0.0)) {
+        n = vec3(0.0, -stepDir.y, 0.0);
+    }
+    // Cube faces, leaning a little towards the dome's normal so the whole cloud still reads as one round mass.
+    vec3 dome = normalize((hitCenter - vCenter) / (vRadius * vRadius) + vec3(0.0, 1.0e-4, 0.0));
+    n = normalize(n * 0.7 + dome * 0.3);
 
     // Light: half lambert plus a little sky light, cut into smooth bands.
     vec3 light = normalize(VlownSun.xyz);

@@ -27,6 +27,7 @@ layout(location = 2) out vec3 vWorld;
 layout(location = 3) flat out vec3 vCenter;
 layout(location = 4) flat out vec3 vRadius;
 layout(location = 5) flat out float vBottom;
+layout(location = 6) flat out vec3 vOrigin;
 
 /*
 // vertex function below should generate vec3s matching the indices in this array, but using less constants
@@ -112,6 +113,7 @@ void main() {
     vCenter = vec3(0.0);
     vRadius = vec3(1.0);
     vBottom = 0.0;
+    vOrigin = vec3(0.0);
 
     if (VlownCloud.x < 0.5) {
         vec3 faceVertex = vertex((direction * 4) + (isInsideFace ? 3 - quadVertex : quadVertex));
@@ -162,4 +164,5 @@ void main() {
     vCenter = center;
     vRadius = radius;
     vBottom = bottom;
+    vOrigin = vec3(CloudOffset.x, bottom, CloudOffset.z);
 }

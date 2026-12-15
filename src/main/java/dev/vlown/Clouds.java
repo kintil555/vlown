@@ -10,6 +10,8 @@ public final class Clouds {
 	public static final int UBO_VEC4S = 3;
 	/** Size of vanilla's clouds.png in cells. Per-cloud variation repeats with it. */
 	private static final int TEXTURE_CELLS = 256;
+	/** Cube edge in blocks for each Cube size step. All divide a 12 block cloud cell, so cubes line up between clouds. */
+	private static final float[] CUBE = {0.5F, 0.75F, 1.0F, 1.5F, 2.0F, 3.0F, 4.0F, 6.0F};
 	private static final double CELL = 12.0;
 	private static final long TICKS_PER_CELL = 400L;
 	private static final float BLOCKS_PER_TICK = 0.030000001F;
@@ -52,7 +54,7 @@ public final class Clouds {
 	/** Always writes the full size so the block layout never changes. */
 	public static void write(Std140Builder builder) {
 		Config c = Config.get();
-		builder.putVec4(c.ghibliClouds ? 1.0F : 0.0F, Math.clamp(c.cloudPixel, 1, 8),
+		builder.putVec4(c.ghibliClouds ? 1.0F : 0.0F, CUBE[Math.clamp(c.cloudPixel, 1, 8) - 1],
 				0.02F + 0.048F * Math.clamp(c.cloudSoftness, 1, 10), Math.clamp(c.cloudBands, 2, 6));
 		builder.putVec4(lightX, lightY, lightZ, daylight);
 		builder.putVec4(cellX, cellZ, 0.0F, 0.0F);
