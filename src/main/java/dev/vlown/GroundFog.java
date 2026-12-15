@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -14,8 +15,12 @@ import net.minecraft.world.phys.Vec3;
 public final class GroundFog {
 	/** Stamp slots in the shader. Slot 0 is the player right now, the rest is the trail. */
 	public static final int STAMPS = 24;
+	/** Ground height grid: 32 x 32 cells of 8 blocks, one byte each, 16 bytes per ivec4. Covers 128 blocks each way. */
+	private static final int GRID = 32;
+	private static final int CELL = 8;
+	public static final int HEIGHT_VEC4S = GRID * GRID / 16;
 	/** vec4 entries this class appends to the Globals block. */
-	public static final int UBO_VEC4S = 3 + STAMPS;
+	public static final int UBO_VEC4S = 3 + STAMPS + HEIGHT_VEC4S;
 
 	/** Thickness of the layer above the ground, in blocks. */
 	private static final double HEIGHT = 3.0;
@@ -41,6 +46,11 @@ public final class GroundFog {
 	private static double curZ;
 	private static boolean playerKnown;
 
+	/** Height of the ground (top of the highest solid block or water) per cell, world anchored: slot = cell & 31. */
+	private static final int[] CELL_HEIGHT = new int[GRID * GRID];
+	private static ClientLevel heightLevel;
+	private static int heightTick;
+
 	private static double camY;
 	private static double camX;
 	private static double camZ;
@@ -65,11 +75,13 @@ public final class GroundFog {
 	/** Client tick, after the biome has been eased. */
 	static void tick(Minecraft mc, ClientLevel level, LocalPlayer player) {
 		if (!Config.get().groundFog) {
+			heightLevel = null;
 			stampCount = 0;
 			groundKnown = false;
 			playerKnown = false;
 			return;
 		}
+		updateHeights(level, player);
 		prevX = playerKnown ? curX : player.getX();
 		prevZ = playerKnown ? curZ : player.getZ();
 		curX = player.getX();
@@ -104,6 +116,35 @@ public final class GroundFog {
 		}
 	}
 
+	/** Refreshes a quarter of the height grid per tick. The height of a cell is the lowest of four samples, so a trunk does not lift it. */
+	private static void updateHeights(ClientLevel level, LocalPlayer player) {
+		if (heightLevel != level) {
+			java.util.Arrays.fill(CELL_HEIGHT, Integer.MIN_VALUE);
+			heightLevel = level;
+		}
+		int pcx = Math.floorDiv(Mth.floor(player.getX()), CELL);
+		int pcz = Math.floorDiv(Mth.floor(player.getZ()), CELL);
+		int phase = heightTick++ & 3;
+		for (int k = phase; k < GRID * GRID; k += 4) {
+			int sx = k & (GRID - 1);
+			int sz = k / GRID;
+			// The one cell of the window around the player that lives in this slot.
+			int cx = pcx - GRID / 2 + Math.floorMod(sx - (pcx - GRID / 2), GRID);
+			int cz = pcz - GRID / 2 + Math.floorMod(sz - (pcz - GRID / 2), GRID);
+			int x = cx * CELL;
+			int z = cz * CELL;
+			if (!level.hasChunk(x >> 4, z >> 4) || !level.hasChunk((x + CELL - 1) >> 4, (z + CELL - 1) >> 4)) {
+				CELL_HEIGHT[k] = Integer.MIN_VALUE;
+				continue;
+			}
+			int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 2);
+			h = Math.min(h, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 6, z + 2));
+			h = Math.min(h, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 6));
+			h = Math.min(h, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 6, z + 6));
+			CELL_HEIGHT[k] = h;
+		}
+	}
+
 	private static float wrap(double v) {
 		return (float) (((v % 1024.0) + 1024.0) % 1024.0);
 	}
@@ -114,9 +155,9 @@ public final class GroundFog {
 		// Rim light rides in the zw of the third vec4: strength (0 = off) and the width of the lit edge band.
 		float rimStrength = c.rim ? c.rimStrength * 0.08F : 0.0F;
 		float rimWidth = Mth.lerp((c.rimWidth - 1) / 9.0F, 0.15F, 0.6F);
+		// The fog is part of the world: it only depends on the biome, never on where the camera is.
 		float amount = c.groundFog && groundKnown ? BiomeAtmosphere.fogAmount(partial) : 0.0F;
-		double alt = camY - groundY;
-		amount *= 1.0F - Math.clamp((float) ((alt - 4.0) / 12.0), 0.0F, 1.0F);
+		int base = Mth.floor(camY) - 128;
 		if (amount < 0.01F) {
 			builder.putVec4(0.0F, 0.0F, 0.0F, 1.0F);
 			builder.putVec4(0.0F, 0.0F, 0.0F, 0.0F);
@@ -124,14 +165,18 @@ public final class GroundFog {
 			for (int i = 0; i < STAMPS; i++) {
 				builder.putVec4(0.0F, 0.0F, 2.0F, 0.0F);
 			}
+			for (int i = 0; i < HEIGHT_VEC4S; i++) {
+				builder.putIVec4(0, 0, 0, 0);
+			}
 			return;
 		}
-		float bottom = (float) (groundY - 0.3 - camY);
 		// 1 = a few sparse wisps, 10 = about half of the ground covered.
 		float threshold = Mth.lerp((c.groundFogAmount - 1) / 9.0F, 0.80F, 0.50F);
-		builder.putVec4(amount, bottom, bottom + (float) HEIGHT, threshold);
+		// y = camera height in the world, z = thickness of the layer above the ground.
+		builder.putVec4(amount, (float) camY, (float) HEIGHT, threshold);
 		BiomeAtmosphere.fogColor(partial, COLOR);
-		builder.putVec4(COLOR[0], COLOR[1], COLOR[2], 0.0F);
+		// w = world height that byte 0 of the height grid stands for.
+		builder.putVec4(COLOR[0], COLOR[1], COLOR[2], (float) base);
 		builder.putVec4(wrap(camX), wrap(camZ), rimStrength, rimWidth);
 
 		builder.putVec4(wrap(Mth.lerp(partial, prevX, curX)), wrap(Mth.lerp(partial, prevZ, curZ)), 0.0F, 1.0F);
@@ -148,6 +193,27 @@ public final class GroundFog {
 		}
 		for (; written < STAMPS; written++) {
 			builder.putVec4(0.0F, 0.0F, 2.0F, 0.0F);
+		}
+
+		// Cells whose chunk is not loaded take the height of the ground the player stands on.
+		int fallback = Mth.floor(groundY);
+		for (int i = 0; i < HEIGHT_VEC4S; i++) {
+			int a = 0;
+			int b = 0;
+			int cc = 0;
+			int d = 0;
+			for (int j = 0; j < 16; j++) {
+				int h = CELL_HEIGHT[i * 16 + j];
+				int v = Math.clamp((h == Integer.MIN_VALUE ? fallback : h) - base, 0, 255);
+				int shift = (j & 3) * 8;
+				switch (j >> 2) {
+					case 0 -> a |= v << shift;
+					case 1 -> b |= v << shift;
+					case 2 -> cc |= v << shift;
+					default -> d |= v << shift;
+				}
+			}
+			builder.putIVec4(a, b, cc, d);
 		}
 	}
 }

@@ -1,8 +1,8 @@
 // Ground fog: a low layer of sparse, drifting patches, soft and volumetric, with its transparency dithered by the screen-space Bayer pattern.
 // Needs minecraft:globals.glsl and vlown:water.glsl (hash, Bayer, vlownDelta).
 //
-// The fog is a slab (VlownFog0.y .. VlownFog0.z, relative to the camera) that follows the ground the player stands
-// on. Each terrain fragment integrates the density along the ray from the camera to the fragment, so the fog is seen
+// The fog is a layer of VlownFog0.z blocks on the ground of the world (VlownFogHeight), independent of the camera.
+// Each terrain fragment integrates the density along the ray from the camera to the fragment, so the fog is seen
 // both from inside it and from above. The player and the trail behind it (VlownFogStamp) push the fog aside; the
 // gap closes again as the stamps age.
 const float VLOWN_TAU = 6.2831853;
@@ -66,6 +66,26 @@ float vlownFogDensity(vec2 wp, float height, float t, vec3 part) {
     return density * (1.0 - part.z * 0.9) * (0.35 + 0.65 * base);
 }
 
+// One cell of the ground height grid (see VlownFogHeight in globals.glsl), in blocks above VlownFog1.w.
+float vlownFogCell(ivec2 c) {
+    int k = ((c.y & 31) << 5) | (c.x & 31);
+    int w = VlownFogHeight[k >> 4][(k >> 2) & 3];
+    return float((w >> ((k & 3) * 8)) & 255);
+}
+
+// World height of the ground at a wrapped world position, smoothly interpolated between the cells of 8 blocks.
+// It only depends on the world, never on the camera. 128 cells wrap exactly like the 1024 block world positions.
+float vlownGroundHeight(vec2 wp) {
+    vec2 cp = wp * 0.125 - 0.5;
+    ivec2 i0 = ivec2(floor(cp));
+    vec2 f = fract(cp);
+    float a = vlownFogCell(i0);
+    float b = vlownFogCell(i0 + ivec2(1, 0));
+    float c = vlownFogCell(i0 + ivec2(0, 1));
+    float d = vlownFogCell(i0 + ivec2(1, 1));
+    return VlownFog1.w + mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     if (VlownFog0.x <= 0.0) {
         return rgb;
@@ -74,23 +94,24 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     if (len < 0.05) {
         return rgb;
     }
-    // The fog lies on the terrain, not on the player: at the camera it sits on the ground the player stands on
-    // (VlownFog0.y + 0.3), at the fragment it sits on the fragment's own height, and in between on the line
-    // joining the two. A hill or valley far away therefore carries its own fog instead of the player's level.
-    float thick = VlownFog0.z - VlownFog0.y;
-    float groundCam = VlownFog0.y + 0.3;
-    float groundEnd = clamp(rel.y, groundCam - 32.0, groundCam + 12.0);
-    float lowest = min(groundCam, groundEnd) - 0.3;
-    float highest = max(groundCam, groundEnd) - 0.3 + thick;
-    float yLow = lowest - 6.0;
+    // The fog is a layer of VlownFog0.z blocks lying on the ground of the world: at every point its height above the
+    // ground comes from the height grid. The camera only decides where the ray starts, so moving it up or down
+    // changes nothing about where the fog is.
+    float camY = VlownFog0.y;
+    float thick = VlownFog0.z;
+    float gCam = vlownGroundHeight(VlownFog2.xy) - camY;
+    float gEnd = vlownGroundHeight(VlownFog2.xy + rel.xz) - camY;
+    // Where the ray can meet the layer: between the ground at its two ends, with some room for hills in between.
+    float yLow = min(gCam, gEnd) - 3.0;
+    float yHigh = max(gCam, gEnd) + thick + 3.0;
     float t0 = 0.0;
     float t1 = 1.0;
     if (abs(rel.y) > 0.0001) {
         float ta = yLow / rel.y;
-        float tb = highest / rel.y;
+        float tb = yHigh / rel.y;
         t0 = max(0.0, min(ta, tb));
         t1 = min(1.0, max(ta, tb));
-    } else if (yLow > 0.0 || highest < 0.0) {
+    } else if (yLow > 0.0 || yHigh < 0.0) {
         return rgb;
     }
     if (t1 <= t0) {
@@ -104,21 +125,24 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     for (int k = 0; k < FOG_STEPS; k++) {
         float s = mix(t0, t1, (float(k) + jitter) / float(FOG_STEPS));
         vec3 p = rel * s;
-        float bottom = mix(groundCam, groundEnd, s) - 0.3;
-        float h = max(p.y - bottom, 0.0) / thick;
         vec2 wp = VlownFog2.xy + p.xz;
+        // Height above the ground; the layer starts a little under the top of the ground.
+        float h = (p.y - (vlownGroundHeight(wp) - camY) + 0.3) / thick;
+        if (h < -0.3) {
+            continue;
+        }
         vec3 part = vlownFogParting(wp);
-        float d = vlownFogDensity(wp, p.y, VlownParams.z, part);
+        float d = vlownFogDensity(wp, p.y + camY, VlownParams.z, part);
         // Thick on the ground, with billowing tops that rise higher where the fog is dense.
-        float v = 1.0 - smoothstep(0.0, 0.45 + 0.75 * d, h);
+        float v = 1.0 - smoothstep(0.0, 0.45 + 0.75 * d, max(h, 0.0));
         tau += d * v;
     }
     // At least a couple of blocks of fog, so the fog on the ground right next to the player shows as well and
     // does not depend on whether the view is down (short ray) or towards the horizon (long ray).
     float path = max((t1 - t0) * len, 2.5);
     tau *= path / float(FOG_STEPS) * 0.45 * VlownFog0.x;
-    // Only very far away does the fog fade out.
-    float far = 1.0 - smoothstep(110.0, 240.0, len);
+    // The height grid reaches 128 blocks; only at its far end does the fog fade out.
+    float far = 1.0 - smoothstep(104.0, 128.0, len);
     float alpha = (1.0 - exp(-tau)) * 0.85 * far;
     // Screen-space Bayer dither, like the foam: the alpha is rounded to a few steps and neighbouring steps mix in the
     // pattern. The fog volume stays soft, and its transparency is visibly dithered. The cell is the Dither size setting.

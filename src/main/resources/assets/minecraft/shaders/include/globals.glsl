@@ -25,16 +25,19 @@ layout(std140) uniform Globals {
     vec4 VlownCloudCell;
     // Vlown clouds: x = pixel grid size in framebuffer pixels (1 = off).
     vec4 VlownCloudGrid;
-    // Vlown ground fog: x = strength (0 = off), y = bottom and z = top of the layer in blocks relative to the camera,
+    // Vlown ground fog: x = strength (0 = off), y = camera height in the world, z = thickness of the layer,
     // w = patch threshold (higher = sparser).
     vec4 VlownFog0;
-    // Vlown ground fog: rgb = colour.
+    // Vlown ground fog: rgb = colour, w = world height of byte 0 in VlownFogHeight.
     vec4 VlownFog1;
     // Vlown ground fog: xy = camera block x and z wrapped to 1024. zw = rim light: strength (0 = off) and edge width.
     vec4 VlownFog2;
     // Vlown ground fog: xy = wrapped x and z of a disturbance (the player, then the trail behind), z = its age 0..1
     // (above 1 = unused).
     vec4 VlownFogStamp[24];
+    // Vlown ground fog: height of the ground, 32 x 32 cells of 8 blocks (cell k = row * 32 + column, wrapped), one byte per
+    // cell, little endian in each int. The world height is VlownFog1.w + byte.
+    ivec4 VlownFogHeight[64];
 };
 
 #endif
