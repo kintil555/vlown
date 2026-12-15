@@ -56,7 +56,7 @@ void main() {
     vec3 dc[10];
     vec3 dr[10];
     dc[0] = vec3(0.0);
-    dr[0] = vec3(R, H * 0.9, R);
+    dr[0] = vec3(R, H * (0.7 + 0.3 * vSeed.z), R);
     for (int k = 1; k < 10; k++) {
         float fk = float(k);
         float ang = hash11(vSeed.x * 91.7 + fk * 7.13) * 6.2831853;
@@ -67,18 +67,18 @@ void main() {
             float off = R * (0.55 + 0.3 * u1);
             float rk = R * (0.34 + 0.2 * u2);
             dc[k] = vec3(cos(ang) * off, 0.0, sin(ang) * off);
-            dr[k] = vec3(rk, H * (0.5 + 0.3 * u3), rk);
+            dr[k] = vec3(rk, H * (0.2 + 0.8 * u3 * u3), rk);
         } else {
             float off = R * (0.1 + 0.4 * u1);
             float rk = R * (0.2 + 0.15 * u2);
-            dc[k] = vec3(cos(ang) * off, H * (0.3 + 0.25 * u3), sin(ang) * off);
-            dr[k] = vec3(rk, H * (0.3 + 0.2 * u2), rk);
+            dc[k] = vec3(cos(ang) * off, H * (0.2 + 0.5 * u3), sin(ang) * off);
+            dr[k] = vec3(rk, H * (0.25 + 0.6 * u2), rk);
         }
     }
 
     // Bounds: all domes grown by one cube. Inside them the ray walks the cube grid.
     float vs = max(VlownCloud.y, 0.25);
-    vec3 rad = vec3(R * 1.45 + vs, H * 1.25 + vs, R * 1.45 + vs);
+    vec3 rad = vec3(R * 1.45 + vs, H * 1.5 + vs, R * 1.45 + vs);
     vec3 oc = -vCenter / rad;
     vec3 rd = sd / rad;
     float a = dot(rd, rd);

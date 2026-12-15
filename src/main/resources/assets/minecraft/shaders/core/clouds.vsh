@@ -152,16 +152,18 @@ void main() {
     }
 
     float R = mix(20.0, 52.0, h3 * h3) * VlownCloudCell.w;
-    float H = R * mix(0.6, 1.0, h2);
-    float bottom = CloudOffset.y + h1 * 16.0;
+    float h5 = hash21(key + 7.7);
+    // Very different silhouettes: flat spreads, round puffs and tall towers, at different altitudes.
+    float H = R * mix(0.3, 1.6, h2 * h2 * (3.0 - 2.0 * h2));
+    float bottom = CloudOffset.y + h5 * h5 * 60.0;
     vec2 cxz = (vec2(cellX, cellZ) + 0.5) * CellSize.xz + CloudOffset.xz + (vec2(h1, h2) - 0.5) * 8.0;
     vec3 center = vec3(cxz.x, bottom, cxz.y);
     vec3 radius = vec3(R, H, R);
 
     // Bounding sphere of all domes plus one cube, with a perspective margin.
     float cube = max(VlownCloud.y, 0.25);
-    vec3 bc = center + vec3(0.0, H * 0.6, 0.0);
-    float bound = length(vec2(R * 1.45 + cube, H * 0.7 + cube)) * 1.1 + 0.3;
+    vec3 bc = center + vec3(0.0, H * 0.7, 0.0);
+    float bound = length(vec2(R * 1.45 + cube, H * 0.85 + cube)) * 1.1 + 0.3;
 
     // Culling 1: past the cloud fog end everything is invisible.
     float dist = fog_spherical_distance(bc);
