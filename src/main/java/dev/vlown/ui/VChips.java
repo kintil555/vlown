@@ -47,21 +47,9 @@ final class VChips extends AbstractWidget {
 		g.text(font, name, getX() + 8, getY() + 5, Draw.TEXT);
 		for (int i = 0; i <= max - min; i++) {
 			boolean on = min + i == value;
-			boolean hover = Draw.inside(lastMouseX, lastMouseY,
-					chipX(i), getY() + 16, CHIP, 16);
-			Draw.round(g, chipX(i), getY() + 16, CHIP, 16, 4, on ? Draw.ACCENT : hover ? Draw.CARD_HOVER : Draw.TRACK);
+			Draw.round(g, chipX(i), getY() + 16, CHIP, 16, 4, on ? Draw.ACCENT : Draw.TRACK);
 			g.centeredText(font, Integer.toString(min + i), chipX(i) + CHIP / 2, getY() + 20, on ? 0xFF06222F : Draw.TEXT);
 		}
-	}
-
-	private int lastMouseX;
-	private int lastMouseY;
-
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
-		lastMouseX = mouseX;
-		lastMouseY = mouseY;
-		super.extractRenderState(g, mouseX, mouseY, partial);
 	}
 
 	@Override
