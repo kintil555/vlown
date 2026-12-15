@@ -178,6 +178,12 @@ public final class Sway {
 		return Math.clamp(height, 0.0F, MAX_HEIGHT);
 	}
 
+	/** Wind offset at a point, using the settings of the sway shader. Returns x and z. */
+	public static float[] windAt(double worldX, double worldZ, float seconds) {
+		Config c = Config.get();
+		return wind((c.leafStrength << 4 | c.leafSpeed) << 8, worldX, worldZ, seconds);
+	}
+
 	/** Java twin of vlownWind in sway.glsl, for parts drawn by block entity renderers. Returns x and z. */
 	public static float[] wind(int flags, double worldX, double worldZ, float seconds) {
 		final double step = Math.PI * 2.0 / 1024.0;
