@@ -13,41 +13,48 @@ For more details see https://docs.gradle.org/9.8.2/release-notes.html
 
 Starting a Gradle Daemon (subsequent builds will be faster)
 
+> Configure project :
+Fabric Loom: 1.19.7
+
+> Task :compileJava
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/ui/VChips.java:60: error: method does not override or implement a method from a supertype
+	@Override
+	^
+/home/runner/work/vlown/vlown/src/main/java/dev/vlown/ui/VChips.java:64: error: method extractRenderState in class AbstractWidget cannot be applied to given types;
+		super.extractRenderState(g, mouseX, mouseY, partial);
+		     ^
+  required: GuiGraphicsExtractor
+  found:    GuiGraphicsExtractor,int,int,float
+  reason: actual and formal argument lists differ in length
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+2 errors
+
+> Task :compileJava FAILED
+
+[Incubating] Problems report is available at: file:///home/runner/work/vlown/vlown/build/reports/problems/problems-report.html
+
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-A problem occurred configuring root project 'vlown'.
-> Could not resolve all artifacts for configuration 'classpath'.
-   > Could not resolve com.google.code.gson:gson:2.14.0.
-     Required by:
-         buildscript of root project 'vlown' > net.fabricmc.fabric-loom:net.fabricmc.fabric-loom.gradle.plugin:1.19-SNAPSHOT:20261201.160004-7 > net.fabricmc:fabric-loom:1.19.7
-      > Could not resolve com.google.code.gson:gson:2.14.0.
-         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom'.
-               > Received status code 429 from server: Too Many Requests
-   > Could not resolve org.ow2.asm:asm:9.10.1.
-     Required by:
-         buildscript of root project 'vlown' > net.fabricmc.fabric-loom:net.fabricmc.fabric-loom.gradle.plugin:1.19-SNAPSHOT:20261201.160004-7 > net.fabricmc:fabric-loom:1.19.7
-      > Could not resolve org.ow2.asm:asm:9.10.1.
-         > Could not parse POM https://maven.fabricmc.net/org/ow2/asm/asm/9.10.1/asm-9.10.1.pom
-            > Could not resolve org.ow2:ow2:1.5.1.
-               > Could not resolve org.ow2:ow2:1.5.1.
-                  > Could not get resource 'https://repo.maven.apache.org/maven2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom'.
-                     > Could not GET 'https://repo.maven.apache.org/maven2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom'.
-                        > Received status code 429 from server: Too Many Requests
-   > Could not resolve org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.10.
-     Required by:
-         buildscript of root project 'vlown' > net.fabricmc.fabric-loom:net.fabricmc.fabric-loom.gradle.plugin:1.19-SNAPSHOT:20261201.160004-7 > net.fabricmc:fabric-loom:1.19.7
-      > Could not resolve org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.10.
-         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.10/kotlin-metadata-jvm-2.4.10.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.10/kotlin-metadata-jvm-2.4.10.pom'.
-               > Received status code 429 from server: Too Many Requests
-> There are 22 more failures with identical causes.
+Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/ui/VChips.java:60: error: method does not override or implement a method from a supertype
+  	@Override
+  	^
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/ui/VChips.java:64: error: method extractRenderState in class AbstractWidget cannot be applied to given types;
+  		super.extractRenderState(g, mouseX, mouseY, partial);
+  		     ^
+    required: GuiGraphicsExtractor
+    found:    GuiGraphicsExtractor,int,int,float
+    reason: actual and formal argument lists differ in length
+  Note: Some input files use or override a deprecated API.
+  Note: Recompile with -Xlint:deprecation for details.
+  2 errors
 
 * Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
+> Check your code and dependencies to fix the compilation error(s)
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
-> Get more help at https://help.gradle.org.
 
-BUILD FAILED in 12s
+BUILD FAILED in 24s
+1 actionable task: 1 executed
