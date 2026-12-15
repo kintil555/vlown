@@ -35,8 +35,10 @@ layout(location = 6) flat in uint vlownData;
 layout(location = 7) in vec2 vlownLocal;
 layout(location = 8) in vec2 vlownWorld;
 layout(location = 9) in vec4 vlownLight;
+layout(location = 10) in vec3 vlownRel;
 
 #include <vlown:water.glsl>
+#include <vlown:groundfog.glsl>
 
 #ifndef OIT_ALPHA_ONLY
 layout(location = 0) out vec4 fragColor;
@@ -101,6 +103,10 @@ void main() {
     if (color.a < ALPHA_CUTOUT) {
         discard;
     }
+    #endif
+
+    #ifndef OIT_ALPHA_ONLY
+    color.rgb = vlownGroundFog(color.rgb, vlownRel);
     #endif
 
     #ifdef CHECK_WATER_MASK

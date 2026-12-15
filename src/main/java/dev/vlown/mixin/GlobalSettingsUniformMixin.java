@@ -2,6 +2,7 @@ package dev.vlown.mixin;
 
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+import dev.vlown.GroundFog;
 import dev.vlown.WaterInteraction;
 import java.nio.ByteBuffer;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Appends the Vlown water data to the Globals block. The block in globals.glsl is extended to match. */
+/** Appends the Vlown water, cloud and ground fog data to the Globals block. The block in globals.glsl is extended to match. */
 @Mixin(GlobalSettingsUniform.class)
 abstract class GlobalSettingsUniformMixin {
 	@Redirect(method = "<clinit>", at = @At(value = "INVOKE",
@@ -28,6 +29,7 @@ abstract class GlobalSettingsUniformMixin {
 	private void vlown$partial(int width, int height, double glintAlpha, long gameTime, float worldPartialTicks,
 			int menuBlurRadius, Vec3 cameraPos, boolean useRgss, CallbackInfo ci) {
 		WaterInteraction.partialTick = worldPartialTicks;
+		GroundFog.camera(cameraPos, worldPartialTicks);
 	}
 
 	@Redirect(method = "update", at = @At(value = "INVOKE",

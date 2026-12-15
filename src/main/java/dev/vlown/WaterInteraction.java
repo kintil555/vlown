@@ -28,7 +28,7 @@ public final class WaterInteraction {
 	/** Cells per block. */
 	public static final int RES = 8;
 	/** Window size in blocks. */
-	public static final int BLOCKS = 15;
+	public static final int BLOCKS = 14;
 	/** Window size in cells. */
 	public static final int N = RES * BLOCKS;
 	/** ivec4 entries holding the packed field: four cells per int, four ints per entry. */
@@ -38,7 +38,7 @@ public final class WaterInteraction {
 	public static final int FRONT_N = N / 2;
 	/** ivec4 entries holding the wave front coverage: four bits per cell. */
 	public static final int FRONT_IVEC4S = (FRONT_N * FRONT_N + 31) / 32;
-	public static final int UBO_VEC4S = 2 + GRID_IVEC4S + FRONT_IVEC4S + Clouds.UBO_VEC4S;
+	public static final int UBO_VEC4S = 2 + GRID_IVEC4S + FRONT_IVEC4S + Clouds.UBO_VEC4S + GroundFog.UBO_VEC4S;
 
 	private static final float PROPAGATION = 0.95F;
 	private static final float DECAY = 0.5F;
@@ -531,7 +531,7 @@ public final class WaterInteraction {
 	public static void write(Std140Builder builder) {
 		Config c = Config.get();
 		builder.putVec4(Math.max(1, c.ditherSize), FOAM_WIDTHS[Math.clamp(c.foamWidth, 0, 3)],
-				(float) (now() % 4096.0), 0.0F);
+				(float) (now() % 4096.0), c.biomeFoam ? 1.0F : 0.0F);
 		boolean on = active && c.interaction && lastLevel != null;
 		// Grid valid only while waves exist; the shader then skips every wave field lookup on calm water.
 		builder.putVec4(Math.floorMod(originX, 1024), Math.floorMod(originZ, 1024), on && !idle ? 1.0F : 0.0F,
@@ -551,5 +551,6 @@ public final class WaterInteraction {
 			}
 		}
 		Clouds.write(builder);
+		GroundFog.write(builder);
 	}
 }

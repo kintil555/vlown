@@ -15,6 +15,7 @@ layout(location = 5) flat out uint vlownData;
 layout(location = 6) out vec2 vlownWorld;
 layout(location = 7) out vec4 vlownLight;
 layout(location = 8) out vec3 vlownTint;
+layout(location = 9) out vec3 vlownRel;
 
 layout(location = 0) out vec4 v_Color;
 layout(location = 1) out vec2 v_TexCoord;
@@ -68,6 +69,7 @@ void main() {
         position += vlownSway(world, vlownType, vlownData, vec3(float((a_Vlown >> 24u) & 0xFu) / 15.0, float((a_Vlown >> 16u) & 0xFFu) / 255.0, float((a_Vlown >> 28u) & 0xFu) / 15.0));
     }
 
+    vlownRel = position;
     v_FragDistance = getFragDistance(position);
 
     int chunkId = int(_draw_id);

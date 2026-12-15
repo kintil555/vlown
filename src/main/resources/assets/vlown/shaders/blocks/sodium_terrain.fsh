@@ -7,12 +7,14 @@
 #include <minecraft:oit.glsl>
 #include <minecraft:globals.glsl>
 #include <vlown:water.glsl>
+#include <vlown:groundfog.glsl>
 
 layout(location = 4) flat in uint vlownType;
 layout(location = 5) flat in uint vlownData;
 layout(location = 6) in vec2 vlownWorld;
 layout(location = 7) in vec4 vlownLight;
 layout(location = 8) in vec3 vlownTint;
+layout(location = 9) in vec3 vlownRel;
 
 layout(location = 0) in vec4 v_Color; // The interpolated vertex color
 layout(location = 1) in vec2 v_TexCoord; // The interpolated block texture coordinates
@@ -164,6 +166,10 @@ void main() {
     if (color.a < ALPHA_CUTOUT) {
         discard;
     }
+#endif
+
+#ifndef OIT_ALPHA_ONLY
+    color.rgb = vlownGroundFog(color.rgb, vlownRel);
 #endif
 
     #ifdef CHECK_WATER_MASK

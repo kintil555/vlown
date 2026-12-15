@@ -23,6 +23,7 @@ public final class VlownClient implements ClientModInitializer {
 				client.gui.setScreen(new VlownScreen());
 			}
 			WaterInteraction.tick(client);
+			BiomeAtmosphere.tick(client);
 		});
 	}
 }

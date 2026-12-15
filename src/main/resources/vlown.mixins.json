@@ -12,7 +12,9 @@
     "BellRendererMixin",
     "FallingParticleMixin",
     "UntintedParticleLeavesBlockAccessor",
-    "LevelRendererMixin"
+    "LevelRendererMixin",
+    "SkyRendererMixin",
+    "FogRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -72,9 +72,9 @@ vec2 vlownDelta(vec2 a, vec2 b) {
     return d - 1024.0 * floor(d / 1024.0 + 0.5);
 }
 
-// Wave field of the water, simulated on the CPU (WaterInteraction): one byte per cell, 120 x 120 cells, 8 per block.
+// Wave field of the water, simulated on the CPU (WaterInteraction): one byte per cell, 112 x 112 cells, 8 per block.
 // The byte is the sigmoid of the wave height, so 0.5 is flat water.
-const int VLOWN_N = 120;
+const int VLOWN_N = 112;
 const float VLOWN_RES = 8.0;
 
 float vlownGridCell(ivec2 c) {
@@ -183,16 +183,21 @@ vec4 vlownWakeLook(float s) {
     return vec4(a, slope, light, white);
 }
 
-// Foam is white with a bit of the water colour in it, so it reads as foam on blue water.
+// Foam is white with the colour of the water in it, so it reads as foam on blue water. The water colour comes from
+// the biome, so with biome foam on (VlownParams.w) the foam of a swamp is murky green, of a warm ocean cyan.
 vec3 vlownFoamColor(vec3 tint, vec3 light) {
     vec3 hue = tint / max(max(tint.r, tint.g), max(tint.b, 0.001));
-    return mix(vec3(0.96, 0.985, 1.0), hue, 0.26) * light * 0.97;
+    vec3 white = vec3(0.96, 0.985, 1.0);
+    vec3 biome = mix(white, hue, 0.58);
+    biome = mix(biome, white, 0.14);
+    return mix(mix(white, hue, 0.26), biome, VlownParams.w) * light * 0.97;
 }
 
 // The outer wash is a bright blue between the water and the white foam.
 vec3 vlownWashColor(vec3 tint, vec3 light) {
     vec3 hue = tint / max(max(tint.r, tint.g), max(tint.b, 0.001));
-    return mix(vec3(0.50, 0.80, 1.0), hue, 0.25) * light * 0.95;
+    vec3 blue = vec3(0.50, 0.80, 1.0);
+    return mix(mix(blue, hue, 0.25), mix(blue, hue, 0.7), VlownParams.w) * light * 0.95;
 }
 
 vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 faceLocal, vec2 worldPos, vec3 light) {

@@ -47,6 +47,16 @@ public final class Config {
 	public volatile int cloudSoftness = 6;
 	public volatile int cloudGrid = 3;
 
+	/** Foam, sky, fog and haze take the colour of the biome. */
+	public volatile boolean biomeFoam = true;
+	public volatile boolean biomeSky = true;
+	public volatile int biomeSkyAmount = 6;
+	public volatile int hazeAmount = 5;
+
+	/** Drifting ground fog in desert, swamp, mangrove swamp and pale garden. */
+	public volatile boolean groundFog = true;
+	public volatile int groundFogAmount = 5;
+
 	public static Config get() {
 		return instance;
 	}
@@ -97,5 +107,8 @@ public final class Config {
 		cloudBands = Math.clamp(cloudBands, 2, 6);
 		cloudSoftness = Math.clamp(cloudSoftness, 1, 10);
 		cloudGrid = Math.clamp(cloudGrid, 1, 8);
+		biomeSkyAmount = Math.clamp(biomeSkyAmount, 1, 10);
+		hazeAmount = Math.clamp(hazeAmount, 0, 10);
+		groundFogAmount = Math.clamp(groundFogAmount, 1, 10);
 	}
 }

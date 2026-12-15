@@ -9,14 +9,14 @@ layout(std140) uniform Globals {
     vec2 ScreenSize;
     int MenuBlurRadius;
     int UseRgss;
-    // Vlown: x = dither cell size, y = base foam band width in blocks, z = clock in seconds.
+    // Vlown: x = dither cell size, y = base foam band width in blocks, z = clock in seconds, w = 1 when foam takes the biome colour.
     vec4 VlownParams;
-    // Vlown: wave field of the water, one byte per cell. 120 x 120 cells, 8 per block, row by row.
+    // Vlown: wave field of the water, one byte per cell. 112 x 112 cells, 8 per block, row by row.
     // VlownGridInfo: xy = wrapped world block x and z of cell 0, z = 1 when the field is valid, w = 1 when any water is moving.
     vec4 VlownGridInfo;
-    ivec4 VlownGrid[900];
-    // Vlown: coverage of the disturbed water, 60 x 60 cells of four bits (the foam line is its 0.5 contour).
-    ivec4 VlownFront[113];
+    ivec4 VlownGrid[784];
+    // Vlown: coverage of the disturbed water, 56 x 56 cells of four bits (the foam line is its 0.5 contour).
+    ivec4 VlownFront[98];
     // Vlown clouds: x = enabled, y = pixel size in screen pixels, z = band softness, w = band count.
     vec4 VlownCloud;
     // Vlown clouds: xyz = direction towards the light (sun or moon), w = daylight 0..1.
@@ -25,6 +25,16 @@ layout(std140) uniform Globals {
     vec4 VlownCloudCell;
     // Vlown clouds: x = pixel grid size in framebuffer pixels (1 = off).
     vec4 VlownCloudGrid;
+    // Vlown ground fog: x = strength (0 = off), y = bottom and z = top of the layer in blocks relative to the camera,
+    // w = patch threshold (higher = sparser).
+    vec4 VlownFog0;
+    // Vlown ground fog: rgb = colour.
+    vec4 VlownFog1;
+    // Vlown ground fog: xy = camera block x and z wrapped to 1024.
+    vec4 VlownFog2;
+    // Vlown ground fog: xy = wrapped x and z of a disturbance (the player, then the trail behind), z = its age 0..1
+    // (above 1 = unused).
+    vec4 VlownFogStamp[24];
 };
 
 #endif

@@ -34,6 +34,7 @@ layout(location = 6) flat out uint vlownData;
 layout(location = 7) out vec2 vlownLocal;
 layout(location = 8) out vec2 vlownWorld;
 layout(location = 9) out vec4 vlownLight;
+layout(location = 10) out vec3 vlownRel;
 
 vec3 unpackPosition(int packed) {
     return vec3((packed & 0xFF) - 7, ((packed >> 8) & 0xFF) - 7, ((packed >> 16) & 0xFF) - 7) / 15.0f;
@@ -108,6 +109,7 @@ void main() {
     if ((vertexData.vlownType & 3u) == 1u) {
         pos += vlownSway(world, vlownType, vlownData, vec3(vertexData.vlownLocal.x, vertexData.vlownY, vertexData.vlownLocal.y));
     }
+    vlownRel = pos;
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 
     sphericalVertexDistance = fog_spherical_distance(pos);

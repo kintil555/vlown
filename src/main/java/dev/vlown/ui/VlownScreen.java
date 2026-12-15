@@ -76,6 +76,16 @@ public final class VlownScreen extends Screen {
 			slider(page, 2, 6, () -> c.cloudBands, "Shade bands", v -> c.cloudBands = v, false);
 			slider(page, 1, 10, () -> c.cloudSoftness, "Band smoothness", v -> c.cloudSoftness = v, false);
 		}));
+		modules.add(new Module("Biome color", page -> {
+			toggle(page, "Biome foam", () -> c.biomeFoam, () -> c.biomeFoam = !c.biomeFoam, false);
+			toggle(page, "Biome sky and fog", () -> c.biomeSky, () -> c.biomeSky = !c.biomeSky, false);
+			slider(page, 1, 10, () -> c.biomeSkyAmount, "Sky amount", v -> c.biomeSkyAmount = v, false);
+			slider(page, 0, 10, () -> c.hazeAmount, "Haze", v -> c.hazeAmount = v, false);
+		}));
+		modules.add(new Module("Ground fog", page -> {
+			toggle(page, "Ground fog", () -> c.groundFog, () -> c.groundFog = !c.groundFog, false);
+			slider(page, 1, 10, () -> c.groundFogAmount, "Amount", v -> c.groundFogAmount = v, false);
+		}));
 		modules.add(new Module("Breeze", page -> {
 			toggle(page, "Breeze lines", () -> c.gusts, () -> c.gusts = !c.gusts, false);
 			slider(page, 1, 20, () -> c.gustCount, "Amount", v -> c.gustCount = v, false);
