@@ -1,4 +1,4 @@
-// Ground fog: a low layer of sparse, drifting patches, soft and volumetric; a fine Bayer pattern only breaks up banding.
+// Ground fog: a low layer of sparse, drifting patches, soft and volumetric, with its transparency dithered by the screen-space Bayer pattern.
 // Needs minecraft:globals.glsl and vlown:water.glsl (hash, Bayer, vlownDelta).
 //
 // The fog is a slab (VlownFog0.y .. VlownFog0.z, relative to the camera) that follows the ground the player stands
@@ -107,7 +107,10 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     }
     tau *= (t1 - t0) * len / float(STEPS) * 0.45 * VlownFog0.x;
     float alpha = (1.0 - exp(-tau)) * 0.85;
-    // A fine Bayer pattern rounds the alpha to 16 steps, which hides banding without a visible mask.
-    alpha = floor(alpha * 16.0 + vlownBayer4(gl_FragCoord.xy)) / 16.0;
+    // Screen-space Bayer dither, like the foam: the alpha is rounded to a few steps and neighbouring steps mix in the
+    // pattern. The fog volume stays soft, and its transparency is visibly dithered. The cell is the Dither size setting.
+    const float STEPS = 6.0;
+    float cell = max(VlownParams.x, 1.0);
+    alpha = floor(alpha * STEPS + vlownBayer4(gl_FragCoord.xy / cell)) / STEPS;
     return mix(rgb, VlownFog1.rgb, alpha);
 }
