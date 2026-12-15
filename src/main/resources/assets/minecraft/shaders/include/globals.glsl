@@ -23,6 +23,8 @@ layout(std140) uniform Globals {
     vec4 VlownSun;
     // Vlown clouds: xy = absolute cloud cell of the camera cell (mod 256), z = cloud chance per cell, w = size scale.
     vec4 VlownCloudCell;
+    // Vlown clouds: x = pixel grid size in framebuffer pixels (1 = off).
+    vec4 VlownCloudGrid;
 };
 
 #endif

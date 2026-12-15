@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
 /** Ghibli cloud data for the Globals block: settings, light direction and the camera's absolute cloud cell. */
 public final class Clouds {
 	/** vec4 entries this class appends to the Globals block. */
-	public static final int UBO_VEC4S = 3;
+	public static final int UBO_VEC4S = 4;
 	/** Size of vanilla's clouds.png in cells. Per-cloud variation repeats with it. */
 	private static final int TEXTURE_CELLS = 256;
 	/** Cube edge in blocks for each Cube size step. All divide a 12 block cloud cell, so cubes line up between clouds. */
@@ -59,5 +59,6 @@ public final class Clouds {
 		builder.putVec4(lightX, lightY, lightZ, daylight);
 		// z = chance that a vanilla cloud cell starts a cloud, w = size scale.
 		builder.putVec4(cellX, cellZ, 0.008F * Math.clamp(c.cloudAmount, 1, 10), 0.6F + 0.08F * Math.clamp(c.cloudSize, 1, 10));
+		builder.putVec4(Math.clamp(c.cloudGrid, 1, 8), 0.0F, 0.0F, 0.0F);
 	}
 }

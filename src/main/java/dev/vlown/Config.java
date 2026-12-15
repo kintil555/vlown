@@ -45,6 +45,7 @@ public final class Config {
 	public volatile int cloudSize = 5;
 	public volatile int cloudBands = 4;
 	public volatile int cloudSoftness = 6;
+	public volatile int cloudGrid = 3;
 
 	public static Config get() {
 		return instance;
@@ -95,5 +96,6 @@ public final class Config {
 		cloudSize = Math.clamp(cloudSize, 1, 10);
 		cloudBands = Math.clamp(cloudBands, 2, 6);
 		cloudSoftness = Math.clamp(cloudSoftness, 1, 10);
+		cloudGrid = Math.clamp(cloudGrid, 1, 8);
 	}
 }

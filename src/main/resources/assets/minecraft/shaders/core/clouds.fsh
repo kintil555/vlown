@@ -84,6 +84,9 @@ float cloudField(vec3 rel) {
 }
 
 void main() {
+    // Derivatives first, before any discard, so they stay defined. Used to snap the view ray to the pixel grid.
+    vec3 worldDx = dFdx(vWorld);
+    vec3 worldDy = dFdy(vWorld);
     float fog = 1.0f - linear_fog_value(vertexDistance, 0, FogCloudsEnd);
     if (VlownCloud.x < 0.5) {
         vec4 color = vertexColor;
@@ -96,7 +99,14 @@ void main() {
         discard;
     }
 
-    vec3 dir = normalize(vWorld);
+    // Pixel grid: every block of grid x grid framebuffer pixels casts one ray, through the centre of the block.
+    vec3 rayPos = vWorld;
+    float grid = VlownCloudGrid.x;
+    if (grid > 1.5) {
+        vec2 offset = (floor(gl_FragCoord.xy / grid) + 0.5) * grid - gl_FragCoord.xy;
+        rayPos += worldDx * offset.x + worldDy * offset.y;
+    }
+    vec3 dir = normalize(rayPos);
     vec3 sd = vec3(abs(dir.x) < 1.0e-5 ? 1.0e-5 : dir.x, abs(dir.y) < 1.0e-5 ? 1.0e-5 : dir.y, abs(dir.z) < 1.0e-5 ? 1.0e-5 : dir.z);
 
     float R = vRadius.x;
