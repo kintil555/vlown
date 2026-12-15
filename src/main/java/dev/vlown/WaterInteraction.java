@@ -38,7 +38,7 @@ public final class WaterInteraction {
 	public static final int FRONT_N = N / 2;
 	/** ivec4 entries holding the wave front coverage: four bits per cell. */
 	public static final int FRONT_IVEC4S = (FRONT_N * FRONT_N + 31) / 32;
-	public static final int UBO_VEC4S = 2 + GRID_IVEC4S + FRONT_IVEC4S;
+	public static final int UBO_VEC4S = 2 + GRID_IVEC4S + FRONT_IVEC4S + Clouds.UBO_VEC4S;
 
 	private static final float PROPAGATION = 0.95F;
 	private static final float DECAY = 0.5F;
@@ -509,5 +509,6 @@ public final class WaterInteraction {
 				builder.putIVec4(0, 0, 0, 0);
 			}
 		}
+		Clouds.write(builder);
 	}
 }

@@ -1,0 +1,165 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+#include <minecraft:fog.glsl>
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:projection.glsl>
+#include <minecraft:globals.glsl>
+
+const int FLAG_MASK_DIR = 7;
+const int FLAG_INSIDE_FACE = 1 << 4;
+const int FLAG_USE_TOP_COLOR = 1 << 5;
+const int FLAG_EXTRA_Z = 1 << 6;
+const int FLAG_EXTRA_X = 1 << 7;
+
+layout(std140) uniform CloudInfo {
+    vec4 CloudColor;
+    vec3 CloudOffset;
+    vec3 CellSize;
+};
+
+uniform isamplerBuffer CloudFaces;
+
+layout(location = 0) out float vertexDistance;
+layout(location = 1) out vec4 vertexColor;
+// Vlown ghibli clouds. All positions are relative to the camera, world axes.
+layout(location = 2) out vec3 vWorld;
+layout(location = 3) flat out vec3 vCenter;
+layout(location = 4) flat out vec3 vRadius;
+layout(location = 5) flat out float vBottom;
+
+/*
+// vertex function below should generate vec3s matching the indices in this array, but using less constants
+const vec3[] vertices = vec3[](
+    // Bottom face
+    vec3(1, 0, 0),
+    vec3(1, 0, 1),
+    vec3(0, 0, 1),
+    vec3(0, 0, 0),
+    // Top face
+    vec3(0, 1, 0),
+    vec3(0, 1, 1),
+    vec3(1, 1, 1),
+    vec3(1, 1, 0),
+    // North face
+    vec3(0, 0, 0),
+    vec3(0, 1, 0),
+    vec3(1, 1, 0),
+    vec3(1, 0, 0),
+    // South face
+    vec3(1, 0, 1),
+    vec3(1, 1, 1),
+    vec3(0, 1, 1),
+    vec3(0, 0, 1),
+    // West face
+    vec3(0, 0, 1),
+    vec3(0, 1, 1),
+    vec3(0, 1, 0),
+    vec3(0, 0, 0),
+    // East face
+    vec3(1, 0, 0),
+    vec3(1, 1, 0),
+    vec3(1, 1, 1),
+    vec3(1, 0, 1)
+);
+*/
+
+const int packedX = 0xF03CC3;
+const int packedY = 0x6666F0;
+const int packedZ = 0xC3F066;
+
+vec3 vertex(int index) {
+    vec3 pos = vec3(0);
+    pos.x = float((packedX >> index) & 1);
+    pos.y = float((packedY >> index) & 1);
+    pos.z = float((packedZ >> index) & 1);
+    return pos;
+}
+
+const vec4[] faceColors = vec4[](
+    // Bottom face
+    vec4(0.7, 0.7, 0.7, 1.0),
+    // Top face
+    vec4(1.0, 1.0, 1.0, 1.0),
+    // North face
+    vec4(0.8, 0.8, 0.8, 1.0),
+    // South face
+    vec4(0.8, 0.8, 0.8, 1.0),
+    // West face
+    vec4(0.9, 0.9, 0.9, 1.0),
+    // East face
+    vec4(0.9, 0.9, 0.9, 1.0)
+);
+
+float hash21(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+void main() {
+    int quadVertex = gl_VertexIndex % 4;
+    int index = (gl_VertexIndex / 4) * 3;
+
+    int cellX = texelFetch(CloudFaces, index).r;
+    int cellZ = texelFetch(CloudFaces, index + 1).r;
+    int dirAndFlags = texelFetch(CloudFaces, index + 2).r;
+    int direction = dirAndFlags & FLAG_MASK_DIR;
+    bool isInsideFace = (dirAndFlags & FLAG_INSIDE_FACE) == FLAG_INSIDE_FACE;
+    bool useTopColor = (dirAndFlags & FLAG_USE_TOP_COLOR) == FLAG_USE_TOP_COLOR;
+    cellX = (cellX << 1) | ((dirAndFlags & FLAG_EXTRA_X) >> 7);
+    cellZ = (cellZ << 1) | ((dirAndFlags & FLAG_EXTRA_Z) >> 6);
+
+    vWorld = vec3(0.0);
+    vCenter = vec3(0.0);
+    vRadius = vec3(1.0);
+    vBottom = 0.0;
+
+    if (VlownCloud.x < 0.5) {
+        vec3 faceVertex = vertex((direction * 4) + (isInsideFace ? 3 - quadVertex : quadVertex));
+        vec3 pos = (faceVertex * CellSize) + (vec3(cellX, 0, cellZ) * CellSize) + CloudOffset;
+        gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+
+        vertexDistance = fog_spherical_distance(pos);
+        vertexColor = (useTopColor ? faceColors[1] : faceColors[direction]) * CloudColor;
+        return;
+    }
+
+    // Every cell gets one face that faces the camera (bottom, or top from above). That face is replaced by a
+    // camera facing billboard; the fragment shader ray casts a flat-bottomed dome inside it. Other faces are dropped.
+    bool above = CloudOffset.y + CellSize.y < 0.0;
+    bool keep = !isInsideFace && ((direction == 0 && (!above || useTopColor)) || (direction == 1 && above && !useTopColor));
+    if (!keep) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        vertexDistance = 0.0;
+        vertexColor = vec4(0.0);
+        return;
+    }
+
+    vec2 key = vec2(mod(VlownCloudCell.x + float(cellX), 256.0), mod(VlownCloudCell.y + float(cellZ), 256.0));
+    float h1 = hash21(key);
+    float h2 = hash21(key + 17.3);
+    float h3 = hash21(key + 91.7);
+
+    float bottom = CloudOffset.y;
+    vec2 cxz = (vec2(cellX, cellZ) + 0.5) * CellSize.xz + CloudOffset.xz + (vec2(h1, h2) - 0.5) * 3.0;
+    float rxz = mix(6.6, 9.6, h3);
+    float ry = mix(3.8, 6.8, h2);
+    vec3 radius = vec3(rxz, ry, rxz * mix(0.85, 1.0, h1));
+    vec3 center = vec3(cxz.x, bottom, cxz.y);
+
+    // Bounding sphere of the dome, with a margin for perspective.
+    vec3 bc = center + vec3(0.0, ry * 0.45, 0.0);
+    float bound = length(vec2(max(radius.x, radius.z), ry * 0.55)) * 1.2 + 0.5;
+
+    vec3 right = vec3(ModelViewMat[0][0], ModelViewMat[1][0], ModelViewMat[2][0]);
+    vec3 up = vec3(ModelViewMat[0][1], ModelViewMat[1][1], ModelViewMat[2][1]);
+    vec2 corner = quadVertex == 0 ? vec2(-1.0, -1.0) : quadVertex == 1 ? vec2(1.0, -1.0) : quadVertex == 2 ? vec2(1.0, 1.0) : vec2(-1.0, 1.0);
+    vec3 pos = bc + (right * corner.x + up * corner.y) * bound;
+
+    gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+    vertexDistance = fog_spherical_distance(bc);
+    vertexColor = CloudColor;
+    vWorld = pos;
+    vCenter = center;
+    vRadius = radius;
+    vBottom = bottom;
+}

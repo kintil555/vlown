@@ -67,6 +67,12 @@ public final class VlownScreen extends Screen {
 			slider(page, 1, 10, () -> c.fallingLeafAmount, "Amount", v -> c.fallingLeafAmount = v, false);
 			toggle(page, "Leaves on player", () -> c.leavesOnPlayer, () -> c.leavesOnPlayer = !c.leavesOnPlayer, false);
 		}));
+		modules.add(new Module("Clouds", page -> {
+			toggle(page, "Ghibli clouds", () -> c.ghibliClouds, () -> c.ghibliClouds = !c.ghibliClouds, false);
+			slider(page, 1, 8, () -> c.cloudPixel, "Pixel size", v -> c.cloudPixel = v, false);
+			slider(page, 2, 6, () -> c.cloudBands, "Shade bands", v -> c.cloudBands = v, false);
+			slider(page, 1, 10, () -> c.cloudSoftness, "Band smoothness", v -> c.cloudSoftness = v, false);
+		}));
 		modules.add(new Module("Breeze", page -> {
 			toggle(page, "Breeze lines", () -> c.gusts, () -> c.gusts = !c.gusts, false);
 			slider(page, 1, 20, () -> c.gustCount, "Amount", v -> c.gustCount = v, false);

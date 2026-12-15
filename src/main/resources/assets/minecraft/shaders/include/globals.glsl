@@ -17,6 +17,12 @@ layout(std140) uniform Globals {
     ivec4 VlownGrid[900];
     // Vlown: coverage of the disturbed water, 60 x 60 cells of four bits (the foam line is its 0.5 contour).
     ivec4 VlownFront[113];
+    // Vlown clouds: x = enabled, y = pixel size in screen pixels, z = band softness, w = band count.
+    vec4 VlownCloud;
+    // Vlown clouds: xyz = direction towards the light (sun or moon), w = daylight 0..1.
+    vec4 VlownSun;
+    // Vlown clouds: xy = absolute cloud cell of the camera cell (mod 256), for stable per-cloud variation.
+    vec4 VlownCloudCell;
 };
 
 #endif

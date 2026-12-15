@@ -11,7 +11,8 @@
     "AbstractSignRendererMixin",
     "BellRendererMixin",
     "FallingParticleMixin",
-    "UntintedParticleLeavesBlockAccessor"
+    "UntintedParticleLeavesBlockAccessor",
+    "LevelRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
