@@ -33,6 +33,40 @@ float vnoise(vec3 p) {
         f.z);
 }
 
+// Cloud shape: smooth union of dome-like lobes (flat-ish rounded base, wide shoulders) with billow noise on top,
+// so the surface is one connected mass of round puffs instead of separate balls.
+vec3 dc[6];
+vec3 dr[6];
+float gR;
+float gH;
+float gSize;
+
+float smax(float a, float b, float k) {
+    float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0);
+    return mix(b, a, h) + k * h * (1.0 - h);
+}
+
+float billow(vec3 p) {
+    return 1.0 - abs(2.0 * vnoise(p) - 1.0);
+}
+
+float cloudField(vec3 rel) {
+    float f = -2.0;
+    for (int k = 0; k < 6; k++) {
+        vec3 d = rel - dc[k];
+        d.y *= d.y < 0.0 ? 3.0 : 1.0;
+        float v = 1.0 - length(d / dr[k]);
+        f = k == 0 ? v : smax(f, v, 0.32);
+    }
+    if (f > -0.5) {
+        float amp = mix(0.5, 1.0, clamp(rel.y / gH, 0.0, 1.0));
+        float b1 = billow(rel / gSize + vSeed * 40.0);
+        float b2 = billow(rel / (gSize * 0.45) + vSeed * 17.0 + 5.0);
+        f += ((b1 - 0.55) * 0.5 + (b2 - 0.55) * 0.24) * amp;
+    }
+    return f;
+}
+
 void main() {
     float fog = 1.0f - linear_fog_value(vertexDistance, 0, FogCloudsEnd);
     if (VlownCloud.x < 0.5) {
@@ -51,33 +85,35 @@ void main() {
 
     float R = vRadius.x;
     float H = vRadius.y;
+    gR = R;
+    gH = H;
 
-    // The cloud: a big dome, a ring of large lobes around its base and small bumps piled on top (cauliflower shape).
-    vec3 dc[10];
-    vec3 dr[10];
+    // Main body, three wide shoulders low down and two rounded caps on top. Offsets and radii are bounded so the
+    // whole cloud stays inside the billboard bounds, and caps stay wide so there are no cones or spikes.
     dc[0] = vec3(0.0);
-    dr[0] = vec3(R, H * (0.7 + 0.3 * vSeed.z), R);
-    for (int k = 1; k < 10; k++) {
+    dr[0] = vec3(R * 0.78, H * (0.75 + 0.25 * vSeed.z), R * 0.78);
+    for (int k = 1; k < 6; k++) {
         float fk = float(k);
         float ang = hash11(vSeed.x * 91.7 + fk * 7.13) * 6.2831853;
         float u1 = hash11(vSeed.y * 53.1 + fk * 3.31);
         float u2 = hash11(vSeed.z * 17.3 + fk * 5.77);
         float u3 = hash11(vSeed.x * 33.3 + fk * 11.3);
-        if (k < 6) {
-            float off = R * (0.55 + 0.3 * u1);
-            float rk = R * (0.34 + 0.2 * u2);
-            dc[k] = vec3(cos(ang) * off, 0.0, sin(ang) * off);
-            dr[k] = vec3(rk, H * (0.2 + 0.8 * u3 * u3), rk);
+        if (k < 4) {
+            float off = R * (0.38 + 0.3 * u1);
+            float rk = R * (0.36 + 0.16 * u2);
+            dc[k] = vec3(cos(ang) * off, H * 0.08 * u3, sin(ang) * off);
+            dr[k] = vec3(rk, H * (0.45 + 0.35 * u3), rk);
         } else {
-            float off = R * (0.1 + 0.4 * u1);
-            float rk = R * (0.2 + 0.15 * u2);
-            dc[k] = vec3(cos(ang) * off, H * (0.2 + 0.5 * u3), sin(ang) * off);
-            dr[k] = vec3(rk, H * (0.25 + 0.6 * u2), rk);
+            float off = R * (0.1 + 0.3 * u1);
+            float rk = R * (0.28 + 0.14 * u2);
+            dc[k] = vec3(cos(ang) * off, H * (0.28 + 0.3 * u3), sin(ang) * off);
+            dr[k] = vec3(rk, H * (0.4 + 0.25 * u2), rk);
         }
     }
 
     // Bounds: all domes grown by one cube. Inside them the ray walks the cube grid.
     float vs = max(VlownCloud.y, 0.25);
+    gSize = max(R * 0.3, vs * 3.0);
     vec3 rad = vec3(R * 1.45 + vs, H * 1.5 + vs, R * 1.45 + vs);
     vec3 oc = -vCenter / rad;
     vec3 rd = sd / rad;
@@ -106,22 +142,11 @@ void main() {
     // Culling: the walk can never be longer than the ray's span through the bounds.
     int maxSteps = int(min(220.0, ceil((tEnd - t0) / vs) * 2.0 + 4.0));
     for (int i = 0; i < maxSteps; i++) {
-        if (cell.y >= 0.0) {
-            vec3 cc = vOrigin + (cell + 0.5) * vs;
-            rel = cc - vCenter;
-            float f = -1.0;
-            for (int k = 0; k < 10; k++) {
-                vec3 q = (rel - dc[k]) / dr[k];
-                f = max(f, 1.0 - dot(q, q));
-            }
-            // Lumpy surface: noise only matters close to the edge of the domes.
-            if (f > -0.3) {
-                f += (vnoise(rel / (vs * 2.5) + vSeed * 40.0) - 0.5) * 0.3;
-            }
-            if (f > 0.0) {
-                found = true;
-                break;
-            }
+        vec3 cc = vOrigin + (cell + 0.5) * vs;
+        rel = cc - vCenter;
+        if (cloudField(rel) > 0.0) {
+            found = true;
+            break;
         }
         float tn = min(tMax.x, min(tMax.y, tMax.z));
         if (tn > tEnd) {
@@ -147,9 +172,12 @@ void main() {
     if (n == vec3(0.0)) {
         n = vec3(0.0, -stepDir.y, 0.0);
     }
-    // Flat shaded cube faces; a touch of the main dome's normal keeps the whole cloud reading as one mass.
-    vec3 dome = normalize(rel / (dr[0] * dr[0]) + vec3(0.0, 1.0e-4, 0.0));
-    n = normalize(n * 0.85 + dome * 0.15);
+    // Cube face normal blended with the smooth field gradient, so the puffs read as round forms.
+    float f0 = cloudField(rel);
+    float ge = max(vs, 1.0);
+    vec3 grad = vec3(cloudField(rel + vec3(ge, 0.0, 0.0)) - f0, cloudField(rel + vec3(0.0, ge, 0.0)) - f0, cloudField(rel + vec3(0.0, 0.0, ge)) - f0);
+    vec3 smoothN = length(grad) > 1.0e-5 ? -normalize(grad) : vec3(0.0, 1.0, 0.0);
+    n = normalize(n * 0.4 + smoothN * 0.6);
 
     // Light, cut into smooth bands. Higher parts catch more light, the underside less.
     vec3 light = normalize(VlownSun.xyz);
@@ -163,10 +191,10 @@ void main() {
     float level = (base + smoothstep(0.5 - soft, 0.5 + soft, scaled - base)) / bands;
     level = clamp(level * bands / (bands - 1.0), 0.0, 1.0);
 
-    vec3 c0 = vec3(0.76, 0.86, 0.98);
-    vec3 c1 = vec3(0.87, 0.93, 1.00);
-    vec3 c2 = vec3(0.95, 0.98, 1.00);
-    vec3 c3 = vec3(1.00, 1.00, 0.99);
+    vec3 c0 = vec3(0.64, 0.75, 0.93);
+    vec3 c1 = vec3(0.82, 0.89, 0.98);
+    vec3 c2 = vec3(0.95, 0.97, 1.00);
+    vec3 c3 = vec3(1.00, 0.99, 0.96);
     vec3 col = level < 0.3333 ? mix(c0, c1, level * 3.0) : level < 0.6667 ? mix(c1, c2, level * 3.0 - 1.0) : mix(c2, c3, level * 3.0 - 2.0);
 
     // Warm light near the horizon and a silver edge when the light is behind the cloud.
