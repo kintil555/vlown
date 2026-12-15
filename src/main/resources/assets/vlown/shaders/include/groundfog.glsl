@@ -74,30 +74,38 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     if (len < 0.05) {
         return rgb;
     }
-    float bottom = VlownFog0.y;
-    float top = VlownFog0.z;
-    float yLow = bottom - 6.0;
+    // The fog lies on the terrain, not on the player: at the camera it sits on the ground the player stands on
+    // (VlownFog0.y + 0.3), at the fragment it sits on the fragment's own height, and in between on the line
+    // joining the two. A hill or valley far away therefore carries its own fog instead of the player's level.
+    float thick = VlownFog0.z - VlownFog0.y;
+    float groundCam = VlownFog0.y + 0.3;
+    float groundEnd = clamp(rel.y, groundCam - 32.0, groundCam + 12.0);
+    float lowest = min(groundCam, groundEnd) - 0.3;
+    float highest = max(groundCam, groundEnd) - 0.3 + thick;
+    float yLow = lowest - 6.0;
     float t0 = 0.0;
     float t1 = 1.0;
     if (abs(rel.y) > 0.0001) {
         float ta = yLow / rel.y;
-        float tb = top / rel.y;
+        float tb = highest / rel.y;
         t0 = max(0.0, min(ta, tb));
         t1 = min(1.0, max(ta, tb));
-    } else if (yLow > 0.0 || top < 0.0) {
+    } else if (yLow > 0.0 || highest < 0.0) {
         return rgb;
     }
     if (t1 <= t0) {
         return rgb;
     }
 
-    const int STEPS = 5;
+    const int FOG_STEPS = 6;
     // Film-grain jitter, so the steps leave no layers.
     float jitter = vlownScatter(gl_FragCoord.xy);
     float tau = 0.0;
-    for (int k = 0; k < STEPS; k++) {
-        vec3 p = rel * mix(t0, t1, (float(k) + jitter) / float(STEPS));
-        float h = max(p.y - bottom, 0.0) / (top - bottom);
+    for (int k = 0; k < FOG_STEPS; k++) {
+        float s = mix(t0, t1, (float(k) + jitter) / float(FOG_STEPS));
+        vec3 p = rel * s;
+        float bottom = mix(groundCam, groundEnd, s) - 0.3;
+        float h = max(p.y - bottom, 0.0) / thick;
         vec2 wp = VlownFog2.xy + p.xz;
         vec3 part = vlownFogParting(wp);
         float d = vlownFogDensity(wp, p.y, VlownParams.z, part);
@@ -105,8 +113,13 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
         float v = 1.0 - smoothstep(0.0, 0.45 + 0.75 * d, h);
         tau += d * v;
     }
-    tau *= (t1 - t0) * len / float(STEPS) * 0.45 * VlownFog0.x;
-    float alpha = (1.0 - exp(-tau)) * 0.85;
+    // At least a couple of blocks of fog, so the fog on the ground right next to the player shows as well and
+    // does not depend on whether the view is down (short ray) or towards the horizon (long ray).
+    float path = max((t1 - t0) * len, 2.5);
+    tau *= path / float(FOG_STEPS) * 0.45 * VlownFog0.x;
+    // Only very far away does the fog fade out.
+    float far = 1.0 - smoothstep(110.0, 240.0, len);
+    float alpha = (1.0 - exp(-tau)) * 0.85 * far;
     // Screen-space Bayer dither, like the foam: the alpha is rounded to a few steps and neighbouring steps mix in the
     // pattern. The fog volume stays soft, and its transparency is visibly dithered. The cell is the Dither size setting.
     const float DITHER_STEPS = 6.0;
