@@ -137,10 +137,12 @@ void main() {
         }
     }
 
-    // Bounds: all domes grown by one cube. Inside them the ray walks the cube grid.
+    // Bounds: all domes grown a little. Inside them the ray is marched.
+    // VlownCloud.y is the ray step size in blocks: larger is faster and coarser.
     float vs = max(VlownCloud.y, 0.25);
-    gSize = max(R * 0.3, vs * 3.0);
-    gVs = vs;
+    float stepMin = max(vs * 0.35, 0.4);
+    gSize = max(R * 0.3, 4.0);
+    gVs = stepMin;
     vec3 rad = vec3(R * 1.6 + vs, H * 1.5 + vs, R * 1.6 + vs);
     vec3 oc = -vCenter / rad;
     vec3 rd = sd / rad;
@@ -158,53 +160,44 @@ void main() {
         discard;
     }
 
-    vec3 stepDir = vec3(sd.x > 0.0 ? 1.0 : -1.0, sd.y > 0.0 ? 1.0 : -1.0, sd.z > 0.0 ? 1.0 : -1.0);
-    vec3 p = sd * (t0 + 1.0e-3);
-    vec3 cell = floor((p - vOrigin) / vs);
-    vec3 tDelta = vs / abs(sd);
-    vec3 tMax = ((cell + max(stepDir, 0.0)) * vs + vOrigin) / sd;
-    vec3 n = vec3(0.0);
-    vec3 rel = vec3(0.0);
+    // Smooth ray march of the cloud field, no cube grid, so noise of any scale shows. The step shrinks to the minimum
+    // near the surface; the pixel grid setting provides the pixel look on screen.
+    float tm = t0 + 1.0e-3;
+    float tPrev = tm;
     bool found = false;
-    // Culling: the walk can never be longer than the ray's span through the bounds.
-    int maxSteps = int(min(220.0, ceil((tEnd - t0) / vs) * 2.0 + 4.0));
-    for (int i = 0; i < maxSteps; i++) {
-        vec3 cc = vOrigin + (cell + 0.5) * vs;
-        rel = cc - vCenter;
-        if (cloudField(rel) > 0.0) {
+    for (int i = 0; i < 160; i++) {
+        if (tm > tEnd) {
+            break;
+        }
+        float f = cloudField(sd * tm - vCenter);
+        if (f > 0.0) {
             found = true;
             break;
         }
-        float tn = min(tMax.x, min(tMax.y, tMax.z));
-        if (tn > tEnd) {
-            break;
-        }
-        if (tMax.x <= tMax.y && tMax.x <= tMax.z) {
-            cell.x += stepDir.x;
-            tMax.x += tDelta.x;
-            n = vec3(-stepDir.x, 0.0, 0.0);
-        } else if (tMax.y <= tMax.z) {
-            cell.y += stepDir.y;
-            tMax.y += tDelta.y;
-            n = vec3(0.0, -stepDir.y, 0.0);
-        } else {
-            cell.z += stepDir.z;
-            tMax.z += tDelta.z;
-            n = vec3(0.0, 0.0, -stepDir.z);
-        }
+        tPrev = tm;
+        tm += max(stepMin, (-f - 0.2) * R * 0.2);
     }
     if (!found) {
         discard;
     }
-    if (n == vec3(0.0)) {
-        n = vec3(0.0, -stepDir.y, 0.0);
+    // Refine the hit between the last empty sample and the first inside one.
+    float lo = tPrev;
+    float hi = tm;
+    for (int j = 0; j < 5; j++) {
+        float mid = 0.5 * (lo + hi);
+        if (cloudField(sd * mid - vCenter) > 0.0) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
     }
-    // Cube face normal blended with the smooth field gradient, so the puffs read as round forms.
+    vec3 rel = sd * hi - vCenter;
+
+    // Normal from the gradient of the field.
     float f0 = cloudField(rel);
-    float ge = max(vs, 1.0);
+    float ge = max(gSize * 0.08, 0.4);
     vec3 grad = vec3(cloudField(rel + vec3(ge, 0.0, 0.0)) - f0, cloudField(rel + vec3(0.0, ge, 0.0)) - f0, cloudField(rel + vec3(0.0, 0.0, ge)) - f0);
-    vec3 smoothN = length(grad) > 1.0e-5 ? -normalize(grad) : vec3(0.0, 1.0, 0.0);
-    n = normalize(n * 0.4 + smoothN * 0.6);
+    vec3 n = length(grad) > 1.0e-6 ? -normalize(grad) : vec3(0.0, 1.0, 0.0);
 
     // Light, cut into smooth bands. Higher parts catch more light, the underside less.
     vec3 light = normalize(VlownSun.xyz);
