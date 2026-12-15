@@ -60,7 +60,7 @@ public final class Config {
 	/** Smooth lighting (ambient occlusion) on leaves and logs. Off = flat light, no dark corners. */
 	public volatile boolean treeAo = false;
 
-	/** Rim light on the world: lightens surfaces that are seen at a grazing angle. */
+	/** Rim light on the world: soft translucent glow on the outer edges of blocks, in the colour of the block. */
 	public volatile boolean rim = true;
 	public volatile int rimStrength = 5;
 	public volatile int rimWidth = 5;
