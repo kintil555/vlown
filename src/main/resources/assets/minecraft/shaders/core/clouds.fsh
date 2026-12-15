@@ -35,8 +35,8 @@ float vnoise(vec3 p) {
 
 // Cloud shape: smooth union of dome-like lobes (flat-ish rounded base, wide shoulders) with billow noise on top,
 // so the surface is one connected mass of round puffs instead of separate balls.
-vec3 dc[6];
-vec3 dr[6];
+vec3 dc[12];
+vec3 dr[12];
 float gR;
 float gH;
 float gSize;
@@ -53,8 +53,11 @@ float billow(vec3 p) {
 
 float cloudField(vec3 rel) {
     float f = -2.0;
-    for (int k = 0; k < 6; k++) {
-        vec3 d = rel - dc[k];
+    // The underside is not a flat plane: it rises and sinks in broad swells.
+    vec3 body = rel;
+    body.y += (vnoise(vec3(rel.x / (gSize * 1.6), rel.z / (gSize * 1.6), vSeed.x * 30.0)) - 0.5) * gH * 0.4;
+    for (int k = 0; k < 12; k++) {
+        vec3 d = body - dc[k];
         d.y *= d.y < 0.0 ? 3.0 : 1.0;
         float v = 1.0 - length(d / dr[k]);
         f = k == 0 ? v : smax(f, v, 0.32);
@@ -116,34 +119,29 @@ void main() {
 
     // Main body, three wide shoulders low down and two rounded caps on top. Offsets and radii are bounded so the
     // whole cloud stays inside the billboard bounds, and caps stay wide so there are no cones or spikes.
-    dc[0] = vec3(0.0);
-    dr[0] = vec3(R * 0.78, H * (0.75 + 0.25 * vSeed.z), R * 0.78);
-    for (int k = 1; k < 6; k++) {
+    // A heap of lobes: big and low at the edge, smaller and higher towards the middle, so the outline has several
+    // distinct peaks and shoulders like a real cumulus, not one dome with bumps.
+    dc[0] = vec3(0.0, H * 0.1, 0.0);
+    dr[0] = vec3(R * 0.62, H * (0.7 + 0.3 * vSeed.z), R * 0.62);
+    for (int k = 1; k < 12; k++) {
         float fk = float(k);
         float ang = hash11(vSeed.x * 91.7 + fk * 7.13) * 6.2831853;
         float u1 = hash11(vSeed.y * 53.1 + fk * 3.31);
         float u2 = hash11(vSeed.z * 17.3 + fk * 5.77);
         float u3 = hash11(vSeed.x * 33.3 + fk * 11.3);
-        if (k < 4) {
-            float off = R * (0.38 + 0.3 * u1);
-            float rk = R * (0.36 + 0.16 * u2);
-            dc[k] = vec3(cos(ang) * off, H * 0.08 * u3, sin(ang) * off);
-            dr[k] = vec3(rk, H * (0.45 + 0.35 * u3), rk);
-        } else {
-            float off = R * (0.1 + 0.3 * u1);
-            float rk = R * (0.28 + 0.14 * u2);
-            dc[k] = vec3(cos(ang) * off, H * (0.28 + 0.3 * u3), sin(ang) * off);
-            dr[k] = vec3(rk, H * (0.4 + 0.25 * u2), rk);
-        }
+        float off = R * (0.12 + 0.62 * u1);
+        float inner = 1.0 - off / (R * 0.8);
+        float rk = R * (0.2 + 0.26 * u2) * (0.65 + 0.5 * inner);
+        float lift = H * (0.05 + 0.6 * inner * (0.35 + 0.65 * u3));
+        dc[k] = vec3(cos(ang) * off, lift, sin(ang) * off);
+        dr[k] = vec3(rk, H * (0.3 + 0.5 * u2 + 0.25 * inner), rk);
     }
 
-    // Bounds: all domes grown a little. Inside them the ray is marched.
-    // VlownCloud.y is the ray step size in blocks: larger is faster and coarser.
+    // Bounds: all domes grown by one cube. Inside them the ray walks the cube grid.
     float vs = max(VlownCloud.y, 0.25);
-    float stepMin = max(vs * 0.35, 0.4);
-    gSize = max(R * 0.3, 4.0);
-    gVs = stepMin;
-    vec3 rad = vec3(R * 1.6 + vs, H * 1.5 + vs, R * 1.6 + vs);
+    gSize = max(R * 0.3, vs * 3.0);
+    gVs = vs;
+    vec3 rad = vec3(R * 1.6 + vs, H * 1.9 + vs, R * 1.6 + vs);
     vec3 oc = -vCenter / rad;
     vec3 rd = sd / rad;
     float a = dot(rd, rd);
@@ -160,44 +158,53 @@ void main() {
         discard;
     }
 
-    // Smooth ray march of the cloud field, no cube grid, so noise of any scale shows. The step shrinks to the minimum
-    // near the surface; the pixel grid setting provides the pixel look on screen.
-    float tm = t0 + 1.0e-3;
-    float tPrev = tm;
+    vec3 stepDir = vec3(sd.x > 0.0 ? 1.0 : -1.0, sd.y > 0.0 ? 1.0 : -1.0, sd.z > 0.0 ? 1.0 : -1.0);
+    vec3 p = sd * (t0 + 1.0e-3);
+    vec3 cell = floor((p - vOrigin) / vs);
+    vec3 tDelta = vs / abs(sd);
+    vec3 tMax = ((cell + max(stepDir, 0.0)) * vs + vOrigin) / sd;
+    vec3 n = vec3(0.0);
+    vec3 rel = vec3(0.0);
     bool found = false;
-    for (int i = 0; i < 160; i++) {
-        if (tm > tEnd) {
-            break;
-        }
-        float f = cloudField(sd * tm - vCenter);
-        if (f > 0.0) {
+    // Culling: the walk can never be longer than the ray's span through the bounds.
+    int maxSteps = int(min(220.0, ceil((tEnd - t0) / vs) * 2.0 + 4.0));
+    for (int i = 0; i < maxSteps; i++) {
+        vec3 cc = vOrigin + (cell + 0.5) * vs;
+        rel = cc - vCenter;
+        if (cloudField(rel) > 0.0) {
             found = true;
             break;
         }
-        tPrev = tm;
-        tm += max(stepMin, (-f - 0.2) * R * 0.2);
+        float tn = min(tMax.x, min(tMax.y, tMax.z));
+        if (tn > tEnd) {
+            break;
+        }
+        if (tMax.x <= tMax.y && tMax.x <= tMax.z) {
+            cell.x += stepDir.x;
+            tMax.x += tDelta.x;
+            n = vec3(-stepDir.x, 0.0, 0.0);
+        } else if (tMax.y <= tMax.z) {
+            cell.y += stepDir.y;
+            tMax.y += tDelta.y;
+            n = vec3(0.0, -stepDir.y, 0.0);
+        } else {
+            cell.z += stepDir.z;
+            tMax.z += tDelta.z;
+            n = vec3(0.0, 0.0, -stepDir.z);
+        }
     }
     if (!found) {
         discard;
     }
-    // Refine the hit between the last empty sample and the first inside one.
-    float lo = tPrev;
-    float hi = tm;
-    for (int j = 0; j < 5; j++) {
-        float mid = 0.5 * (lo + hi);
-        if (cloudField(sd * mid - vCenter) > 0.0) {
-            hi = mid;
-        } else {
-            lo = mid;
-        }
+    if (n == vec3(0.0)) {
+        n = vec3(0.0, -stepDir.y, 0.0);
     }
-    vec3 rel = sd * hi - vCenter;
-
-    // Normal from the gradient of the field.
+    // Cube face normal blended with the smooth field gradient, so the puffs read as round forms.
     float f0 = cloudField(rel);
-    float ge = max(gSize * 0.08, 0.4);
+    float ge = max(vs, 1.0);
     vec3 grad = vec3(cloudField(rel + vec3(ge, 0.0, 0.0)) - f0, cloudField(rel + vec3(0.0, ge, 0.0)) - f0, cloudField(rel + vec3(0.0, 0.0, ge)) - f0);
-    vec3 n = length(grad) > 1.0e-6 ? -normalize(grad) : vec3(0.0, 1.0, 0.0);
+    vec3 smoothN = length(grad) > 1.0e-5 ? -normalize(grad) : vec3(0.0, 1.0, 0.0);
+    n = normalize(n * 0.7 + smoothN * 0.3);
 
     // Light, cut into smooth bands. Higher parts catch more light, the underside less.
     vec3 light = normalize(VlownSun.xyz);
