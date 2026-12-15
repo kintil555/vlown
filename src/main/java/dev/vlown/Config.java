@@ -39,7 +39,7 @@ public final class Config {
 
 	public volatile boolean ghibliClouds = true;
 	public volatile int cloudPixel = 6;
-	public volatile int cloudAmount = 5;
+	public volatile int cloudAmount = 7;
 	public volatile int cloudSize = 5;
 	public volatile int cloudBands = 4;
 	public volatile int cloudSoftness = 6;
