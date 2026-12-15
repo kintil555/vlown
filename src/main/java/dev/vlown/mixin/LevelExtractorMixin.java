@@ -13,6 +13,6 @@ abstract class LevelExtractorMixin {
 	@Inject(method = "extractGizmos", at = @At("HEAD"))
 	private void vlown$windGusts(CallbackInfo ci) {
 		WindGusts.submit((LevelExtractor) (Object) this);
-		FallingLeaves.submit((LevelExtractor) (Object) this);
+		FallingLeaves.tick();
 	}
 }

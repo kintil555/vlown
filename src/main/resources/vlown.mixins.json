@@ -9,7 +9,9 @@
     "ModelBlockRendererMixin",
     "SectionBufferBuilderMixin",
     "AbstractSignRendererMixin",
-    "BellRendererMixin"
+    "BellRendererMixin",
+    "FallingParticleMixin",
+    "UntintedParticleLeavesBlockAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -49,6 +49,8 @@ public final class Sway {
 	public static final float WALL_BAR = 0.875F;
 	/** Radians of swing per unit of wind offset. Same value as in sway.glsl. */
 	public static final float ANGLE = 0.6F;
+	/** The bell body hangs only 0.6 blocks below its bar, so its angle is widened to be as visible as a chain. */
+	public static final float BELL_GAIN = 3.0F;
 	/** Longest swinging column that stays joined. */
 	private static final int MAX_DEPTH = 6;
 
