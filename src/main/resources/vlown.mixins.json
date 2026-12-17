@@ -13,6 +13,7 @@
     "FallingParticleMixin",
     "UntintedParticleLeavesBlockAccessor",
     "LevelRendererMixin",
+    "PostChainMixin",
     "SkyRendererMixin",
     "FogRendererMixin"
   ],

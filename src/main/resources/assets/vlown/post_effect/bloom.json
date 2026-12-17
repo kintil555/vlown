@@ -1,9 +1,29 @@
 {
     "targets": {
-        "a": {},
-        "b": {},
-        "core": {},
-        "halo": {},
+        "a": {
+            "width": 2,
+            "height": 2
+        },
+        "b": {
+            "width": 2,
+            "height": 2
+        },
+        "core": {
+            "width": 2,
+            "height": 2
+        },
+        "q1": {
+            "width": 4,
+            "height": 4
+        },
+        "q2": {
+            "width": 4,
+            "height": 4
+        },
+        "halo": {
+            "width": 4,
+            "height": 4
+        },
         "swap": {}
     },
     "passes": [
@@ -125,65 +145,7 @@
                     "bilinear": true
                 }
             ],
-            "output": "b",
-            "uniforms": {
-                "BlurConfig": [
-                    {
-                        "name": "Dir",
-                        "type": "vec2",
-                        "value": [
-                            1.0,
-                            0.0
-                        ]
-                    },
-                    {
-                        "name": "Spread",
-                        "type": "float",
-                        "value": 1.5
-                    }
-                ]
-            }
-        },
-        {
-            "vertex_shader": "minecraft:core/screentriangle",
-            "fragment_shader": "vlown:post/bloom_blur",
-            "inputs": [
-                {
-                    "sampler_name": "In",
-                    "target": "b",
-                    "bilinear": true
-                }
-            ],
-            "output": "a",
-            "uniforms": {
-                "BlurConfig": [
-                    {
-                        "name": "Dir",
-                        "type": "vec2",
-                        "value": [
-                            0.0,
-                            1.0
-                        ]
-                    },
-                    {
-                        "name": "Spread",
-                        "type": "float",
-                        "value": 1.5
-                    }
-                ]
-            }
-        },
-        {
-            "vertex_shader": "minecraft:core/screentriangle",
-            "fragment_shader": "vlown:post/bloom_blur",
-            "inputs": [
-                {
-                    "sampler_name": "In",
-                    "target": "a",
-                    "bilinear": true
-                }
-            ],
-            "output": "b",
+            "output": "q1",
             "uniforms": {
                 "BlurConfig": [
                     {
@@ -208,11 +170,11 @@
             "inputs": [
                 {
                     "sampler_name": "In",
-                    "target": "b",
+                    "target": "q1",
                     "bilinear": true
                 }
             ],
-            "output": "a",
+            "output": "q2",
             "uniforms": {
                 "BlurConfig": [
                     {
@@ -237,11 +199,11 @@
             "inputs": [
                 {
                     "sampler_name": "In",
-                    "target": "a",
+                    "target": "q2",
                     "bilinear": true
                 }
             ],
-            "output": "b",
+            "output": "q1",
             "uniforms": {
                 "BlurConfig": [
                     {
@@ -266,7 +228,7 @@
             "inputs": [
                 {
                     "sampler_name": "In",
-                    "target": "b",
+                    "target": "q1",
                     "bilinear": true
                 }
             ],

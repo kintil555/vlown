@@ -3,7 +3,7 @@
 
 #include <vlown:bloom.glsl>
 
-// Keeps only the marked texels. rgb = colour (square root, for precision in the dim tail of the blur),
+// Keeps only the marked texels, at half the size of the screen: each output texel is the 2 x 2 block of source texels below it. rgb = colour (square root, for precision in the dim tail of the blur),
 // a = nearness of the source, 1 / (1 + distance / 8). Depth is reversed with the near plane at 0.05.
 uniform sampler2D InSampler;
 uniform sampler2D MainDepthSampler;
@@ -22,8 +22,7 @@ void main() {
     vec3 sum = vec3(0.0);
     float near = 0.0;
     for (int i = 0; i < 4; i++) {
-        vec2 offset = vec2(i & 1, i >> 1) - 0.5;
-        ivec2 p = clamp(ivec2(gl_FragCoord.xy + offset), ivec2(0), size - 1);
+        ivec2 p = clamp(ivec2(gl_FragCoord.xy) * 2 + ivec2(i & 1, i >> 1), ivec2(0), size - 1);
         vec4 c = texelFetch(InSampler, p, 0);
         float z = texelFetch(MainDepthSampler, p, 0).r;
         float weight = abs(c.a - VLOWN_BLOOM_ALPHA) < 0.5 / 255.0 ? 1.0
