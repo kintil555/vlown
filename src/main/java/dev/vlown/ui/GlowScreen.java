@@ -100,8 +100,8 @@ final class GlowScreen extends Screen {
 
 		Glow shown = settings();
 		int y = top + 22;
-		addRenderableWidget(new VSlider(side, y, SIDE_WIDTH, 1, 8, shown.intensity, "Intensity",
-				v -> tune(sprite, g -> g.intensity = v)));
+		addRenderableWidget(new VSlider(side, y, SIDE_WIDTH, 1, 32, Math.round(shown.intensity * 4), "Intensity",
+				v -> tune(sprite, g -> g.intensity = v / 4.0F), v -> Float.toString(v / 4.0F)));
 		addRenderableWidget(new VSlider(side, y + 23, SIDE_WIDTH, 0, 9, shown.threshold, "Threshold",
 				v -> tune(sprite, g -> g.threshold = v)));
 		addRenderableWidget(new VSlider(side, y + 46, SIDE_WIDTH, 1, 4, shown.radius, "Radius",

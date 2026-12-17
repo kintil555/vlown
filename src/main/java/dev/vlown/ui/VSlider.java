@@ -1,6 +1,7 @@
 package dev.vlown.ui;
 
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -16,9 +17,16 @@ final class VSlider extends AbstractWidget {
 	private final String name;
 	private final IntConsumer setter;
 	private int value;
+	private final IntFunction<String> format;
 
 	VSlider(int x, int y, int width, int min, int max, int value, String name, IntConsumer setter) {
-		super(x, y, width, 20, Component.literal(name + ": " + value));
+		this(x, y, width, min, max, value, name, setter, Integer::toString);
+	}
+
+	VSlider(int x, int y, int width, int min, int max, int value, String name, IntConsumer setter,
+			IntFunction<String> format) {
+		super(x, y, width, 20, Component.literal(name + ": " + format.apply(value)));
+		this.format = format;
 		this.min = min;
 		this.max = max;
 		this.value = value;
@@ -42,7 +50,7 @@ final class VSlider extends AbstractWidget {
 		if (next != value) {
 			value = next;
 			setter.accept(next);
-			setMessage(Component.literal(name + ": " + next));
+			setMessage(Component.literal(name + ": " + format.apply(next)));
 		}
 	}
 
@@ -51,7 +59,7 @@ final class VSlider extends AbstractWidget {
 		Sprites.draw(g, isHovered ? "slider_highlighted" : "slider", getX(), getY(), getWidth(), getHeight());
 		int handleX = getX() + (int) ((getWidth() - HANDLE) * (value - min) / (double) (max - min));
 		Sprites.draw(g, isHovered ? "slider_handle_highlighted" : "slider_handle", handleX, getY(), HANDLE, getHeight());
-		g.centeredText(Minecraft.getInstance().font, name + ": " + value, getX() + getWidth() / 2, getY() + 6, 0xFFFFFFFF);
+		g.centeredText(Minecraft.getInstance().font, name + ": " + format.apply(value), getX() + getWidth() / 2, getY() + 6, 0xFFFFFFFF);
 	}
 
 	@Override

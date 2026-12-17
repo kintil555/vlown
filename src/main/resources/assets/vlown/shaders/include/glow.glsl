@@ -33,7 +33,8 @@ bool vlownGlowDark(int i) {
 float vlownGlowAlpha(int i, float dist) {
     vec4 p = VlownGlowParam[i];
     float fade = 1.0 - smoothstep(p.w * 0.75, p.w, dist);
-    int level = int(floor(p.x * fade + 0.5));
+    // A 2 x 2 pattern mixes neighbouring levels; the bloom extract averages 2 x 2 pixels, so fractions survive.
+    int level = int(floor(p.x * fade + vlownBayer2(gl_FragCoord.xy) + 0.125));
     if (level < 1) {
         return 0.0;
     }

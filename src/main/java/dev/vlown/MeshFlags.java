@@ -4,10 +4,12 @@ import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Per-face data stored in the two unused bytes of the 26.4 terrain vertex.
  * type byte: bits 0-1 type; for wind sway bits 2-4 are the kind and bits 5-6 the column depth (see Sway).
+ * water keeps the flow direction in bits 2-7 (see flowCode);
  * data byte: water = one bit per solid neighbour;
  * bit 2 of type 0 marks a glowing block (see Bloom);
  * sway = strength (high nibble) and speed (low nibble).
@@ -47,10 +49,18 @@ public final class MeshFlags {
 		return bits;
 	}
 
-	public static int water(int neighbors) {
+	/** Horizontal flow as 1..32 (angle steps from +X towards +Z), 0 for still water. */
+	public static int flowCode(Vec3 flow) {
+		if (flow.x == 0.0 && flow.z == 0.0) {
+			return 0;
+		}
+		return 1 + Math.floorMod((int) Math.round(Math.atan2(flow.z, flow.x) * 16.0 / Math.PI), 32);
+	}
+
+	public static int water(int neighbors, int flow) {
 		Config c = Config.get();
 		int bits = c.foam ? neighbors : 0;
 		int type = c.toonWater ? WATER_TOON : WATER_PLAIN;
-		return type | bits << 8;
+		return type | (c.foam ? flow << 2 : 0) | bits << 8;
 	}
 }

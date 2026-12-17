@@ -17,4 +17,4 @@ Build: `./gradlew build` (Java 25).
 
 ## Glow editor
 
-Press `O`, open **Bloom**, then **Open configuration**. Search a block, paint the glowing pixels of its textures (left click paints, right click erases, scroll changes the brush size) and set intensity, threshold, radius, depth (visible distance) and glow in the dark. Masks are 16 x 16 per texture, up to 64 textures; a texture with nothing painted keeps the built-in glow. Blocks that share a texture share its glow.
+Press `O`, open **Bloom**, then **Open configuration**. Search a block, paint the glowing pixels of its textures (left click paints, right click erases, scroll changes the brush size) and set intensity, threshold, radius, depth (visible distance) and glow in the dark. Intensity goes in steps of 0.25. A bundled preset (ores, sculk, amethyst, lamps, fire openings and more) is added once on load. Masks are 16 x 16 per texture, up to 64 textures; a texture with nothing painted keeps the built-in glow. Blocks that share a texture share its glow.

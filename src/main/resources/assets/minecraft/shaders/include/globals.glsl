@@ -42,7 +42,7 @@ layout(std140) uniform Globals {
     vec4 VlownGlowInfo;
     // Vlown glow: atlas rect of the texture (u0, v0, u1, v1).
     vec4 VlownGlowRect[64];
-    // Vlown glow: x = intensity 1..8, y = threshold (+2 when lit in the dark), z = radius 0..3, w = visible distance.
+    // Vlown glow: x = intensity 0.25..8, y = threshold (+2 when lit in the dark), z = radius 0..3, w = visible distance.
     vec4 VlownGlowParam[64];
     // Vlown glow: 256 bit mask of glowing texels, two vectors per entry.
     ivec4 VlownGlowMask[128];

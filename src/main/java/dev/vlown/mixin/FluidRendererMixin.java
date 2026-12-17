@@ -32,7 +32,8 @@ abstract class FluidRendererMixin {
 		if (!fluid.is(FluidTags.WATER)) {
 			return;
 		}
-		vlown$water = MeshFlags.water(MeshFlags.shoreNeighbors(level, pos));
+		vlown$water = MeshFlags.water(MeshFlags.shoreNeighbors(level, pos),
+				MeshFlags.flowCode(fluid.getFlow(level, pos)));
 	}
 
 	@Redirect(method = "addFace", at = @At(value = "INVOKE",

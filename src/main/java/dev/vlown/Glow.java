@@ -20,8 +20,8 @@ public final class Glow {
 
 	public String texture;
 	public int[] mask = new int[WORDS];
-	/** 1..8, 4 matches the built-in bloom. */
-	public int intensity = 4;
+	/** 0.25..8, 4 matches the built-in bloom. The shader dithers fractions in steps of 0.25. */
+	public float intensity = 4;
 	/** 0..9: painted texels darker than this tenth do not glow. */
 	public int threshold;
 	/** 1..4: share of the wide halo, 3 matches the built-in bloom. */
@@ -73,7 +73,7 @@ public final class Glow {
 		if (mask == null || mask.length != WORDS) {
 			mask = new int[WORDS];
 		}
-		intensity = Math.clamp(intensity, 1, 8);
+		intensity = Math.clamp(intensity, 0.25F, 8.0F);
 		threshold = Math.clamp(threshold, 0, 9);
 		radius = Math.clamp(radius, 1, 4);
 		depth = Math.clamp(depth, 1, 16);
