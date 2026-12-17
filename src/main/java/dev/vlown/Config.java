@@ -81,8 +81,6 @@ public final class Config {
 	public volatile boolean bloom = true;
 	public volatile int bloomStrength = 5;
 
-	/** Experimental: show the settings in the Ore UI (react-facet) page rendered by MCEF Modern, if installed. */
-	public volatile boolean oreUiEngine = false;
 
 	/** User painted glowing texels per block texture. Render thread only. */
 	public List<Glow> glow = new ArrayList<>();

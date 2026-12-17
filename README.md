@@ -11,8 +11,7 @@ Toon water with three-band animated shore foam that reacts to waves (wakes and s
 - Requires Fabric API. Works with or without Sodium 0.9.4.
 - Iris shader packs replace the terrain shaders, so water and leaf effects do not show while one is active.
 - `assets/vlown/shaders/blocks/sodium_terrain.*` are modified from Sodium's `block_layer_opaque` shaders (Polyform Shield 1.0.0).
-- UI sprites come from an OreUI recreation resource pack (MIT, tmc249); the pack has no font, so the standard Minecraft font is kept.
-- **Experimental Ore UI engine**: MCEF Modern (Chromium, LGPL-2.1) is bundled; open **Experimental** in the settings and turn on *Ore UI engine*. Pressing **O** then opens the settings as a web page built with [react-facet](https://github.com/Mojang/ore-ui) (the Ore UI state and renderer packages), shown by Chromium inside the game. The page is served from a loopback-only HTTP server with a random per-session token. MCEF downloads its native Chromium bundle on first use. The glow editor is only in the standard screen. Without MCEF the standard screen opens. Rebuild the page with `cd oreui-web && npm install && npm run build` (output goes to `assets/vlown/oreui`).
+- The settings screens use a native Java take on Mojang's Ore UI: the look is drawn with rectangles (no textures, no browser engine) and state uses a port of the facet core from [ore-ui](https://github.com/Mojang/ore-ui) (MIT, Copyright (c) Microsoft Corporation), see `dev.vlown.ui.ore`.
 
 Build: `./gradlew build` (Java 25).
 

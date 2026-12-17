@@ -2,6 +2,8 @@ package dev.vlown.ui;
 
 import dev.vlown.Config;
 import dev.vlown.Glow;
+import dev.vlown.ui.ore.Facet;
+import dev.vlown.ui.ore.OreStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -58,7 +60,7 @@ final class GlowScreen extends Screen {
 
 		boolean focused = search != null && search.isFocused();
 		search = new EditBox(font, left + 12, top + 26, LIST_WIDTH - 8, 10, Component.literal("Search block"));
-		// The OreUI text field behind it is drawn with the background.
+		// The sunken field behind it is drawn with the background.
 		search.setBordered(false);
 		search.setMaxLength(64);
 		search.setValue(query);
@@ -76,7 +78,7 @@ final class GlowScreen extends Screen {
 		int middle = left + LIST_WIDTH + 16;
 		int middleWidth = panelWidth - LIST_WIDTH - SIDE_WIDTH - 32;
 		int side = left + panelWidth - SIDE_WIDTH - 8;
-		addRenderableWidget(new VIcon(left + panelWidth - 20, top + 5, 14, 14, "cross_button", "Back", this::onClose));
+		addRenderableWidget(new VIcon(left + panelWidth - 20, top + 5, 14, 14, "x", "Back", this::onClose));
 		if (textures.isEmpty()) {
 			return;
 		}
@@ -85,38 +87,50 @@ final class GlowScreen extends Screen {
 		cell = Math.max(3, Math.min(middleWidth, panelHeight - 92) / Glow.SIZE);
 		int size = cell * Glow.SIZE;
 		int canvasX = middle + (middleWidth - size) / 2;
-		addRenderableWidget(new VIcon(middle, top + 23, 23, 13, "page_backward", "Previous texture", () -> step(-1)));
-		addRenderableWidget(new VIcon(middle + middleWidth - 23, top + 23, 23, 13, "page_forward", "Next texture",
+		addRenderableWidget(new VIcon(middle, top + 23, 23, 13, "<", "Previous texture", () -> step(-1)));
+		addRenderableWidget(new VIcon(middle + middleWidth - 23, top + 23, 23, 13, ">", "Next texture",
 				() -> step(1)));
 		canvas = addRenderableWidget(new GlowCanvas(canvasX, top + 42, cell, sprite, () -> find(sprite), () -> brush,
 				(x, y, erase) -> paint(sprite, x, y, erase)));
 		int below = top + 46 + size;
-		addRenderableWidget(new VSlider(middle, below, middleWidth, 1, 8, brush, "Brush", v -> brush = v));
+		addRenderableWidget(new VSlider(middle, below, middleWidth, 1, 8, "Brush", bind(brush, v -> brush = v)));
 		int half = (middleWidth - 4) / 2;
-		addRenderableWidget(new VButton(middle, below + 22, half, 18, false, () -> false, () -> "Fill",
+		addRenderableWidget(new VButton(middle, below + 22, half, 18, false, () -> false, "Fill",
 				() -> fill(sprite, true)));
-		addRenderableWidget(new VButton(middle + half + 4, below + 22, half, 18, false, () -> false, () -> "Clear",
+		addRenderableWidget(new VButton(middle + half + 4, below + 22, half, 18, false, () -> false, "Clear",
 				() -> fill(sprite, false)));
 
 		Glow shown = settings();
 		int y = top + 22;
-		addRenderableWidget(new VSlider(side, y, SIDE_WIDTH, 1, 32, Math.round(shown.intensity * 4), "Intensity",
-				v -> tune(sprite, g -> g.intensity = v / 4.0F), v -> Float.toString(v / 4.0F)));
-		addRenderableWidget(new VSlider(side, y + 23, SIDE_WIDTH, 0, 9, shown.threshold, "Threshold",
-				v -> tune(sprite, g -> g.threshold = v)));
-		addRenderableWidget(new VSlider(side, y + 46, SIDE_WIDTH, 1, 4, shown.radius, "Radius",
-				v -> tune(sprite, g -> g.radius = v)));
-		addRenderableWidget(new VSlider(side, y + 69, SIDE_WIDTH, 1, 16, shown.depth, "Depth (x8)",
-				v -> tune(sprite, g -> g.depth = v)));
-		addRenderableWidget(new VCheckbox(side, y + 92, SIDE_WIDTH, "Glow in dark", () -> settings().dark, () -> {
-			boolean next = !settings().dark;
-			tune(sprite, g -> g.dark = next);
-		}));
-		addRenderableWidget(new VButton(side, y + 118, SIDE_WIDTH, 20, false, () -> false, () -> "Reset block", () -> {
+		addRenderableWidget(new VSlider(side, y, SIDE_WIDTH, 1, 32, "Intensity",
+				bind(Math.round(shown.intensity * 4), v -> tune(sprite, g -> g.intensity = v / 4.0F)),
+				v -> Float.toString(v / 4.0F)));
+		addRenderableWidget(new VSlider(side, y + 23, SIDE_WIDTH, 0, 9, "Threshold",
+				bind(shown.threshold, v -> tune(sprite, g -> g.threshold = v))));
+		addRenderableWidget(new VSlider(side, y + 46, SIDE_WIDTH, 1, 4, "Radius",
+				bind(shown.radius, v -> tune(sprite, g -> g.radius = v))));
+		addRenderableWidget(new VSlider(side, y + 69, SIDE_WIDTH, 1, 16, "Depth (x8)",
+				bind(shown.depth, v -> tune(sprite, g -> g.depth = v))));
+		addRenderableWidget(new VCheckbox(side, y + 92, SIDE_WIDTH, "Glow in dark",
+				bind(settings().dark, next -> tune(sprite, g -> g.dark = next))));
+		addRenderableWidget(new VButton(side, y + 118, SIDE_WIDTH, 20, false, () -> false, "Reset block", () -> {
 			Config.get().glow.removeIf(g -> textures.stream().anyMatch(t -> name(t).equals(g.texture)));
 			message = "";
 			rebuildWidgets();
 		}));
+	}
+
+	/** A facet that reports user changes, but not its initial value, so opening the screen edits nothing. */
+	private static <T> Facet<T> bind(T initial, Consumer<T> onChange) {
+		Facet<T> facet = Facet.of(initial);
+		boolean[] live = {false};
+		facet.observe(next -> {
+			if (live[0]) {
+				onChange.accept(next);
+			}
+		});
+		live[0] = true;
+		return facet;
 	}
 
 	private static String name(TextureAtlasSprite sprite) {
@@ -224,7 +238,7 @@ final class GlowScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int row = Math.floorDiv((int) event.y() - (top + 42), ROW);
-		if (event.isLeftMouse() && Sprites.inside((int) event.x(), (int) event.y(), left + 8, top + 42, LIST_WIDTH, rows() * ROW)
+		if (event.isLeftMouse() && OreStyle.inside((int) event.x(), (int) event.y(), left + 8, top + 42, LIST_WIDTH, rows() * ROW)
 				&& listScroll + row < matches.size()) {
 			selected = matches.get(listScroll + row);
 			textureIndex = 0;
@@ -272,27 +286,26 @@ final class GlowScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		graphics.fill(0, 0, width, height, 0x55000000);
-		Sprites.draw(graphics, "background", left, top, panelWidth, panelHeight);
-		graphics.text(font, "Bloom configuration", left + 10, top + 8, 0xFFFFFFFF);
-		Sprites.draw(graphics, search.isFocused() ? "text_field_highlighted" : "text_field", left + 8, top + 21,
-				LIST_WIDTH, 18);
+		OreStyle.panel(graphics, left, top, panelWidth, panelHeight, 18);
+		graphics.text(font, "Bloom configuration", left + 10, top + 6, OreStyle.TEXT_DARK, false);
+		OreStyle.well(graphics, left + 8, top + 21, LIST_WIDTH, 18, search.isFocused());
 		if (query.isEmpty() && !search.isFocused()) {
 			graphics.text(font, "Search...", left + 12, top + 26, 0xFFAAAAAA);
 		}
 		if (canvas != null) {
-			Sprites.draw(graphics, "slot", canvas.getX() - 1, canvas.getY() - 1, canvas.getWidth() + 2, canvas.getHeight() + 2);
+			OreStyle.well(graphics, canvas.getX() - 1, canvas.getY() - 1, canvas.getWidth() + 2, canvas.getHeight() + 2, false);
 		}
 
 		for (int i = 0; i < rows() && listScroll + i < matches.size(); i++) {
 			Block block = matches.get(listScroll + i);
 			int y = top + 42 + i * ROW;
-			boolean hovered = Sprites.inside(graphics.mouseX(), graphics.mouseY(), left + 8, y, LIST_WIDTH, ROW);
+			boolean hovered = OreStyle.inside(graphics.mouseX(), graphics.mouseY(), left + 8, y, LIST_WIDTH, ROW);
 			if (block == selected) {
-				Sprites.draw(graphics, "realms_button", left + 8, y, LIST_WIDTH - 7, ROW);
+				OreStyle.button(graphics, OreStyle.Tone.PRIMARY, left + 8, y, LIST_WIDTH - 7, ROW, false, false);
 			} else if (hovered) {
-				Sprites.draw(graphics, "button_highlighted", left + 8, y, LIST_WIDTH - 7, ROW);
+				OreStyle.button(graphics, OreStyle.Tone.DARK, left + 8, y, LIST_WIDTH - 7, ROW, true, false);
 			}
-			Sprites.draw(graphics, "slot", left + 8, y, ROW, ROW);
+			OreStyle.well(graphics, left + 8, y, ROW, ROW, false);
 			if (block.asItem() != Items.AIR) {
 				graphics.item(new ItemStack(block), left + 9, y + 1);
 			}
@@ -301,25 +314,18 @@ final class GlowScreen extends Screen {
 			graphics.disableScissor();
 		}
 
-		// List scrollbar, drawn only when there is more than fits.
-		if (matches.size() > rows()) {
-			int length = rows() * ROW;
-			int thumb = Math.max(12, length * rows() / matches.size());
-			Sprites.draw(graphics, "scroller_background", left + LIST_WIDTH + 3, top + 42, 5, length);
-			Sprites.draw(graphics, "scroller", left + LIST_WIDTH + 3,
-					top + 42 + (length - thumb) * listScroll / (matches.size() - rows()), 5, thumb);
-		}
+		OreStyle.scrollbar(graphics, left + LIST_WIDTH + 3, top + 42, rows() * ROW, rows(), matches.size(), listScroll);
 
 		int middle = left + LIST_WIDTH + 16;
 		int middleWidth = panelWidth - LIST_WIDTH - SIDE_WIDTH - 32;
 		if (textures.isEmpty()) {
 			graphics.centeredText(font, selected == null ? "Pick a block" : "No block texture",
-					middle + middleWidth / 2, top + 90, 0xFFB8A4FF);
+					middle + middleWidth / 2, top + 90, OreStyle.ACCENT);
 		} else {
 			String path = textures.get(textureIndex).contents().name().getPath();
 			String label = (textureIndex + 1) + "/" + textures.size() + " " + path.substring(path.lastIndexOf('/') + 1);
 			graphics.enableScissor(middle + 25, top + 22, middle + middleWidth - 25, top + 38);
-			graphics.centeredText(font, label, middle + middleWidth / 2, top + 26, 0xFFB8A4FF);
+			graphics.centeredText(font, label, middle + middleWidth / 2, top + 26, OreStyle.ACCENT);
 			graphics.disableScissor();
 		}
 		String status = !message.isEmpty() ? message : Config.get().bloom ? "" : "Block bloom is off";

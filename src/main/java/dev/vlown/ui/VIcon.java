@@ -1,19 +1,21 @@
 package dev.vlown.ui;
 
+import dev.vlown.ui.ore.OreStyle;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Icon only OreUI button, such as close or page arrows. */
+/** Small square button with a text glyph, such as close or page arrows. */
 final class VIcon extends AbstractWidget {
-	private final String sprite;
+	private final String glyph;
 	private final Runnable action;
 
-	VIcon(int x, int y, int width, int height, String sprite, String narration, Runnable action) {
+	VIcon(int x, int y, int width, int height, String glyph, String narration, Runnable action) {
 		super(x, y, width, height, Component.literal(narration));
-		this.sprite = sprite;
+		this.glyph = glyph;
 		this.action = action;
 	}
 
@@ -24,7 +26,10 @@ final class VIcon extends AbstractWidget {
 
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
-		Sprites.draw(g, isHovered ? sprite + "_highlighted" : sprite, getX(), getY(), getWidth(), getHeight());
+		OreStyle.button(g, OreStyle.Tone.SECONDARY, getX(), getY(), getWidth(), getHeight(), isHovered, false);
+		var font = Minecraft.getInstance().font;
+		g.text(font, glyph, getX() + (getWidth() - font.width(glyph) + 1) / 2, getY() + (getHeight() - 9) / 2,
+				OreStyle.TEXT_DARK, false);
 	}
 
 	@Override
