@@ -180,9 +180,6 @@ void main() {
         color.rgb = max(color.rgb, texel.rgb * 0.85);
     }
     color.rgb = vlownGroundFog(color.rgb, vlownRel);
-    if (glowPainted) color.rgb = vec3(1.0, 0.0, 0.0);
-    else if (glowEntry >= 0) color.rgb = vec3(0.0, 0.0, 1.0);
-    else if (VlownGlowInfo.x > 0.5) color.rgb.g += 0.3;
 #endif
 
     #ifdef CHECK_WATER_MASK
