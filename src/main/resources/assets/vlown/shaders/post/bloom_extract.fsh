@@ -21,8 +21,10 @@ void main() {
         ivec2 p = clamp(ivec2(gl_FragCoord.xy + offset), ivec2(0), size - 1);
         vec4 c = texelFetch(InSampler, p, 0);
         float z = texelFetch(MainDepthSampler, p, 0).r;
-        if (z > 0.0 && abs(c.a - VLOWN_BLOOM_ALPHA) < 0.5 / 255.0) {
-            sum += c.rgb * c.rgb;
+        float weight = abs(c.a - VLOWN_BLOOM_ALPHA) < 0.5 / 255.0 ? 1.0
+                : (abs(c.a - VLOWN_BLOOM_FAINT_ALPHA) < 0.5 / 255.0 ? 0.12 : 0.0);
+        if (z > 0.0 && weight > 0.0) {
+            sum += c.rgb * c.rgb * weight;
             near = max(near, 1.0 / (1.0 + 0.05 / z / 8.0));
         }
     }

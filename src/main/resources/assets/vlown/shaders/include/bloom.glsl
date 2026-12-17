@@ -2,6 +2,13 @@
 const float VLOWN_BLOOM_ALPHA = 250.0 / 255.0;
 
 // Dim blocks (type 0, bit 3): magma veins, sculk dots, amethyst and ice highlights, crying obsidian tears.
+// Faint glow (bit 4: ice) has its own alpha, which the extract pass weakens.
+const float VLOWN_BLOOM_FAINT_ALPHA = 248.0 / 255.0;
+
+bool vlownFaint(uint type) {
+    return (type & 3u) == 0u && (type & 16u) != 0u;
+}
+
 bool vlownSoftGlows(uint type, vec3 t) {
     if ((type & 3u) != 0u || (type & 8u) == 0u) {
         return false;

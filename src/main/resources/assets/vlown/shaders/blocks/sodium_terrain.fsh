@@ -171,7 +171,7 @@ void main() {
 
 #ifndef OIT_ALPHA_ONLY
     // Glowing details of dim blocks stay visible in the dark, so there is something to bloom.
-    if (vlownSoftGlows(vlownType, texel.rgb)) {
+    if (!vlownFaint(vlownType) && vlownSoftGlows(vlownType, texel.rgb)) {
         color.rgb = max(color.rgb, texel.rgb * 0.85);
     }
     color.rgb = vlownGroundFog(color.rgb, vlownRel);
@@ -190,7 +190,7 @@ void main() {
     fragColor = calculateFinalColor(color);
     #ifndef OIT_ACCUMULATE
     if (vlownGlows(vlownType, texel.rgb)) {
-        fragColor.a = VLOWN_BLOOM_ALPHA;
+        fragColor.a = vlownFaint(vlownType) ? VLOWN_BLOOM_FAINT_ALPHA : VLOWN_BLOOM_ALPHA;
     }
     #endif
     #endif
