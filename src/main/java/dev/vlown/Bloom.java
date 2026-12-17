@@ -15,13 +15,16 @@ public final class Bloom {
 	private static final int MIN_EMISSION = 10;
 	private static final int GLOW = 4;
 	private static final int SOFT_GLOW = 8;
+	/** With SOFT_GLOW: only a slight glow, and no self-lit texels. */
+	private static final int FAINT = 16;
+	/** Ice gives off little or no light, so it only shimmers. */
+	private static final Set<Block> FAINT_BLOCKS = Set.of(Blocks.ICICLE, Blocks.ICE_CRYSTAL);
 	/** Dim or unlit blocks with glowing details; the shader picks those texels by colour. None of them sways. */
 	private static final Set<Block> SOFT = Set.of(Blocks.MAGMA_BLOCK, Blocks.CRYING_OBSIDIAN,
 			Blocks.AMETHYST_BLOCK, Blocks.BUDDING_AMETHYST, Blocks.AMETHYST_CLUSTER, Blocks.LARGE_AMETHYST_BUD,
 			Blocks.MEDIUM_AMETHYST_BUD, Blocks.SMALL_AMETHYST_BUD,
 			Blocks.SCULK, Blocks.SCULK_VEIN, Blocks.SCULK_SENSOR, Blocks.CALIBRATED_SCULK_SENSOR,
-			Blocks.SCULK_CATALYST, Blocks.SCULK_SHRIEKER,
-			Blocks.ICICLE, Blocks.ICE_CRYSTAL);
+			Blocks.SCULK_CATALYST, Blocks.SCULK_SHRIEKER);
 
 	private Bloom() {
 	}
@@ -29,6 +32,9 @@ public final class Bloom {
 	public static int mark(BlockState state, int flags) {
 		if (!Config.get().bloom) {
 			return flags;
+		}
+		if (FAINT_BLOCKS.contains(state.getBlock())) {
+			return (flags & 3) == 0 ? flags | SOFT_GLOW | FAINT : flags;
 		}
 		if (SOFT.contains(state.getBlock())) {
 			return (flags & 3) == 0 ? flags | SOFT_GLOW : flags;
