@@ -223,6 +223,11 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
     vec2 push = vec2(0.0);
     float energy = 0.0;
 
+    // Flow direction of this block, zero for still water.
+    uint code = (flags >> 2u) & 63u;
+    float angle = (float(code) - 1.0) * 0.19634954;
+    vec2 dir = code == 0u ? vec2(0.0) : vec2(cos(angle), sin(angle));
+
     // One bit per solid neighbour.
     uint corners = data;
     if (corners != 0u) {
@@ -237,7 +242,7 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
                 0.0, 1.0);
         }
         float width = VlownParams.y;
-        vec2 wp = worldPos - push * 1.2;
+        vec2 wp = worldPos - push * 1.2 - dir * time * 0.6;
         vec2 flow = vec2(time * 0.09, -time * 0.06);
         // The shore line wobbles slightly with slow smooth noise.
         float wobble = ((vlownNoise(wp * 2.3 + flow) - 0.5) * 0.45
@@ -272,6 +277,24 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
             color = vec4(vlownFoamColor(tint, light), 0.95);
         } else if (step(vlownScatter(gl_FragCoord.xy / cell), wash) > 0.5) {
             color = vec4(vlownWashColor(tint, light), max(color.a, 0.88));
+        }
+    }
+
+    // Flowing water: fat cartoon foam drops with thin tails slide downstream, each with a light blue rim.
+    if (code != 0u && VlownParams.y > 0.0) {
+        vec2 g = vec2(dot(worldPos, dir) - time * 0.9, dot(worldPos, vec2(-dir.y, dir.x)) * 2.0);
+        int row = int(floor(g.y));
+        g.x += vlownHash(ivec2(row, 7));
+        if (vlownHash(ivec2(int(floor(g.x)), row)) < 0.65) {
+            vec2 p = fract(g) - 0.5;
+            p.y *= 0.5;
+            float along = clamp(p.x, -0.33, 0.22);
+            float d = length(vec2(p.x - along, p.y)) - mix(0.015, 0.12, (along + 0.33) / 0.55);
+            if (d < 0.0) {
+                color = vec4(vlownFoamColor(tint, light), 0.95);
+            } else if (d < 0.04) {
+                color = vec4(vlownWashColor(tint, light), max(color.a, 0.9));
+            }
         }
     }
 

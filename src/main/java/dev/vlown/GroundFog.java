@@ -4,7 +4,10 @@ import com.mojang.blaze3d.buffers.Std140Builder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,9 +21,16 @@ public final class GroundFog {
 	/** Ground height grid: 32 x 32 cells of 8 blocks, one byte each, 16 bytes per ivec4. Covers 128 blocks each way. */
 	private static final int GRID = 32;
 	private static final int CELL = 8;
+	/** In caves the grid is finer, so it follows the floor of the cave: 2 blocks per cell covers 64 blocks. */
+	private static final int CAVE_CELL = 2;
+	/** Thickness of the layer in caves. Lower than outside, as the ceilings are. */
+	private static final double CAVE_HEIGHT = 2.2;
+	/** How far above and below the player's ground a cave floor is searched for. */
+	private static final int FLOOR_UP = 8;
+	private static final int FLOOR_DOWN = 9;
 	public static final int HEIGHT_VEC4S = GRID * GRID / 16;
 	/** vec4 entries this class appends to the Globals block. */
-	public static final int UBO_VEC4S = 3 + STAMPS + HEIGHT_VEC4S;
+	public static final int UBO_VEC4S = 4 + STAMPS + HEIGHT_VEC4S;
 
 	/** Thickness of the layer above the ground, in blocks. */
 	private static final double HEIGHT = 3.0;
@@ -49,6 +59,8 @@ public final class GroundFog {
 	/** Height of the ground (top of the highest solid block or water) per cell, world anchored: slot = cell & 31. */
 	private static final int[] CELL_HEIGHT = new int[GRID * GRID];
 	private static ClientLevel heightLevel;
+	private static int cell = CELL;
+	private static boolean caveMode;
 	private static int heightTick;
 
 	private static double camY;
@@ -74,12 +86,21 @@ public final class GroundFog {
 
 	/** Client tick, after the biome has been eased. */
 	static void tick(Minecraft mc, ClientLevel level, LocalPlayer player) {
-		if (!Config.get().groundFog) {
+		Config config = Config.get();
+		float surfaceAmount = config.groundFog ? BiomeAtmosphere.fogAmount(1.0F) : 0.0F;
+		boolean cave = config.caveDust && BiomeAtmosphere.caveAmount(1.0F) > Math.max(surfaceAmount, 0.01F);
+		if (!cave && !config.groundFog) {
 			heightLevel = null;
 			stampCount = 0;
 			groundKnown = false;
 			playerKnown = false;
 			return;
+		}
+		caveMode = cave;
+		int wantCell = cave ? CAVE_CELL : CELL;
+		if (wantCell != cell) {
+			cell = wantCell;
+			heightLevel = null;
 		}
 		updateHeights(level, player);
 		prevX = playerKnown ? curX : player.getX();
@@ -99,7 +120,8 @@ public final class GroundFog {
 			groundY = Math.abs(diff) > 6.0 ? player.getY() : groundY + diff * 0.12;
 		}
 
-		boolean inFog = BiomeAtmosphere.fogAmount(1.0F) > 0.05F && player.getY() < groundY + HEIGHT + 0.5;
+		float amountNow = cave ? BiomeAtmosphere.caveAmount(1.0F) : BiomeAtmosphere.fogAmount(1.0F);
+		boolean inFog = amountNow > 0.05F && player.getY() < groundY + (cave ? CAVE_HEIGHT : HEIGHT) + 0.5;
 		if (!inFog) {
 			return;
 		}
@@ -122,8 +144,10 @@ public final class GroundFog {
 			java.util.Arrays.fill(CELL_HEIGHT, Integer.MIN_VALUE);
 			heightLevel = level;
 		}
-		int pcx = Math.floorDiv(Mth.floor(player.getX()), CELL);
-		int pcz = Math.floorDiv(Mth.floor(player.getZ()), CELL);
+		int pcx = Math.floorDiv(Mth.floor(player.getX()), cell);
+		int pcz = Math.floorDiv(Mth.floor(player.getZ()), cell);
+		int ref = Mth.floor(groundKnown ? groundY : player.getY());
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		int phase = heightTick++ & 3;
 		for (int k = phase; k < GRID * GRID; k += 4) {
 			int sx = k & (GRID - 1);
@@ -131,10 +155,14 @@ public final class GroundFog {
 			// The one cell of the window around the player that lives in this slot.
 			int cx = pcx - GRID / 2 + Math.floorMod(sx - (pcx - GRID / 2), GRID);
 			int cz = pcz - GRID / 2 + Math.floorMod(sz - (pcz - GRID / 2), GRID);
-			int x = cx * CELL;
-			int z = cz * CELL;
-			if (!level.hasChunk(x >> 4, z >> 4) || !level.hasChunk((x + CELL - 1) >> 4, (z + CELL - 1) >> 4)) {
+			int x = cx * cell;
+			int z = cz * cell;
+			if (!level.hasChunk(x >> 4, z >> 4) || !level.hasChunk((x + cell - 1) >> 4, (z + cell - 1) >> 4)) {
 				CELL_HEIGHT[k] = Integer.MIN_VALUE;
+				continue;
+			}
+			if (caveMode) {
+				CELL_HEIGHT[k] = caveFloor(level, pos, x + cell / 2, z + cell / 2, ref);
 				continue;
 			}
 			int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 2);
@@ -143,6 +171,28 @@ public final class GroundFog {
 			h = Math.min(h, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 6, z + 6));
 			CELL_HEIGHT[k] = h;
 		}
+	}
+
+	/**
+	 * Height of the cave floor in a column: the surface of a solid block with air above it that lies closest to the
+	 * ground the player stands on. Columns without such a floor take the player's ground height.
+	 */
+	private static int caveFloor(ClientLevel level, BlockPos.MutableBlockPos pos, int x, int z, int ref) {
+		int best = ref;
+		int bestDistance = Integer.MAX_VALUE;
+		BlockState below = level.getBlockState(pos.set(x, ref - FLOOR_DOWN - 1, z));
+		for (int y = ref - FLOOR_DOWN; y <= ref + FLOOR_UP; y++) {
+			BlockState here = level.getBlockState(pos.set(x, y, z));
+			if (here.isAir() && below.isFaceSturdy(level, pos.set(x, y - 1, z), Direction.UP)) {
+				int distance = Math.abs(y - ref);
+				if (distance < bestDistance) {
+					bestDistance = distance;
+					best = y;
+				}
+			}
+			below = here;
+		}
+		return best;
 	}
 
 	private static float wrap(double v) {
@@ -156,12 +206,15 @@ public final class GroundFog {
 		float rimStrength = c.rim ? c.rimStrength * 0.08F : 0.0F;
 		float rimWidth = Mth.lerp((c.rimWidth - 1) / 9.0F, 0.02F, 0.12F);
 		// The fog is part of the world: it only depends on the biome, never on where the camera is.
-		float amount = c.groundFog && groundKnown ? BiomeAtmosphere.fogAmount(partial) : 0.0F;
+		float amount = !groundKnown ? 0.0F
+				: caveMode ? (c.caveDust ? BiomeAtmosphere.caveAmount(partial) : 0.0F)
+				: (c.groundFog ? BiomeAtmosphere.fogAmount(partial) : 0.0F);
 		int base = Mth.floor(camY) - 128;
 		if (amount < 0.01F) {
 			builder.putVec4(0.0F, 0.0F, 0.0F, 1.0F);
 			builder.putVec4(0.0F, 0.0F, 0.0F, 0.0F);
 			builder.putVec4(0.0F, 0.0F, rimStrength, rimWidth);
+			builder.putVec4(1.0F / CELL, 0.0F, 1.0F, 0.0F);
 			for (int i = 0; i < STAMPS; i++) {
 				builder.putVec4(0.0F, 0.0F, 2.0F, 0.0F);
 			}
@@ -171,13 +224,19 @@ public final class GroundFog {
 			return;
 		}
 		// 1 = a few sparse wisps, 10 = about half of the ground covered.
-		float threshold = Mth.lerp((c.groundFogAmount - 1) / 9.0F, 0.80F, 0.50F);
+		float threshold = caveMode ? Mth.lerp((c.caveDustAmount - 1) / 9.0F, 0.68F, 0.36F)
+				: Mth.lerp((c.groundFogAmount - 1) / 9.0F, 0.80F, 0.50F);
 		// y = camera height in the world, z = thickness of the layer above the ground.
-		builder.putVec4(amount, (float) camY, (float) HEIGHT, threshold);
-		BiomeAtmosphere.fogColor(partial, COLOR);
+		builder.putVec4(amount, (float) camY, (float) (caveMode ? CAVE_HEIGHT : HEIGHT), threshold);
+		if (caveMode) {
+			BiomeAtmosphere.caveColor(partial, COLOR);
+		} else {
+			BiomeAtmosphere.fogColor(partial, COLOR);
+		}
 		// w = world height that byte 0 of the height grid stands for.
 		builder.putVec4(COLOR[0], COLOR[1], COLOR[2], (float) base);
 		builder.putVec4(wrap(camX), wrap(camZ), rimStrength, rimWidth);
+		builder.putVec4(1.0F / cell, caveMode ? 1.0F : 0.0F, caveMode ? 2.0F : 1.0F, 0.0F);
 
 		builder.putVec4(wrap(Mth.lerp(partial, prevX, curX)), wrap(Mth.lerp(partial, prevZ, curZ)), 0.0F, 1.0F);
 		double now = now();

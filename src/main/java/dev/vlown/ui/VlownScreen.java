@@ -1,6 +1,8 @@
 package dev.vlown.ui;
 
 import dev.vlown.Config;
+import dev.vlown.ui.ore.Facet;
+import dev.vlown.ui.ore.OreStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -62,6 +64,13 @@ public final class VlownScreen extends Screen {
 			toggle(page, "Plants and hanging", () -> c.plantSway, () -> c.plantSway = !c.plantSway, true);
 			swaySliders(page, c);
 		}));
+		modules.add(new Module("Cave fog", page -> {
+			toggle(page, "Cave fog", () -> c.caveDust, () -> c.caveDust = !c.caveDust, false);
+			slider(page, 1, 10, () -> c.caveDustAmount, "Amount", v -> c.caveDustAmount = v, false);
+		}));
+		modules.add(new Module("Snow on mobs", page -> {
+			toggle(page, "Snow on mobs and player", () -> c.entitySnow, () -> c.entitySnow = !c.entitySnow, false);
+		}));
 		modules.add(new Module("Falling leaves", page -> {
 			toggle(page, "Falling leaves", () -> c.fallingLeaves, () -> c.fallingLeaves = !c.fallingLeaves, false);
 			slider(page, 1, 10, () -> c.fallingLeafAmount, "Amount", v -> c.fallingLeafAmount = v, false);
@@ -96,6 +105,8 @@ public final class VlownScreen extends Screen {
 		modules.add(new Module("Bloom", page -> {
 			toggle(page, "Block bloom", () -> c.bloom, () -> c.bloom = !c.bloom, true);
 			slider(page, 1, 10, () -> c.bloomStrength, "Strength", v -> c.bloomStrength = v, false);
+			page.add(y -> new VButton(left + pageX(), y, pageWidth(), 20, false, () -> false, "Open configuration",
+					() -> minecraft.gui.setScreen(new GlowScreen(this))));
 		}));
 		modules.add(new Module("Breeze", page -> {
 			toggle(page, "Breeze lines", () -> c.gusts, () -> c.gusts = !c.gusts, false);
@@ -125,7 +136,7 @@ public final class VlownScreen extends Screen {
 		for (int i = listScroll; i < Math.min(modules.size(), listScroll + visibleRows); i++) {
 			int index = i;
 			addRenderableWidget(new VButton(left + 8, top + HEADER + (i - listScroll) * ROW, LIST_WIDTH, 21, true,
-					() -> selected == index, () -> modules.get(index).name(), () -> {
+					() -> selected == index, modules.get(index).name(), () -> {
 						selected = index;
 						pageScroll = 0;
 						rebuildWidgets();
@@ -147,7 +158,7 @@ public final class VlownScreen extends Screen {
 		}
 
 		addRenderableWidget(new VButton(left + pageX(), top + panelHeight - 27, pageWidth(), 20, false,
-				() -> false, () -> "Done", this::onClose));
+				() -> false, "Done", this::onClose));
 
 	}
 
@@ -168,22 +179,33 @@ public final class VlownScreen extends Screen {
 
 	private void toggle(List<IntFunction<AbstractWidget>> page, String name, BooleanSupplier value, Runnable flip,
 			boolean mesh) {
-		page.add(y -> new VCheckbox(left + pageX(), y, pageWidth(), name, value, () -> {
-			flip.run();
-			meshDirty |= mesh;
-		}));
+		page.add(y -> {
+			Facet<Boolean> state = Facet.of(value.getAsBoolean());
+			state.observe(next -> {
+				if (next != value.getAsBoolean()) {
+					flip.run();
+					meshDirty |= mesh;
+				}
+			});
+			return new VCheckbox(left + pageX(), y, pageWidth(), name, state);
+		});
 	}
 
 	private void slider(List<IntFunction<AbstractWidget>> page, int min, int max, java.util.function.IntSupplier value,
 			String name, IntConsumer setter, boolean mesh) {
-		IntConsumer apply = v -> {
-			setter.accept(v);
-			meshDirty |= mesh;
-		};
 		// Small ranges get one chip per value, larger ones a track.
-		page.add(y -> max - min <= 7
-				? new VChips(left + pageX(), y, pageWidth(), min, max, value.getAsInt(), name, apply)
-				: new VSlider(left + pageX(), y, pageWidth(), min, max, value.getAsInt(), name, apply));
+		page.add(y -> {
+			Facet<Integer> state = Facet.of(value.getAsInt());
+			state.observe(next -> {
+				if (next != value.getAsInt()) {
+					setter.accept(next);
+					meshDirty |= mesh;
+				}
+			});
+			return max - min <= 7
+					? new VChips(left + pageX(), y, pageWidth(), min, max, name, state)
+					: new VSlider(left + pageX(), y, pageWidth(), min, max, name, state);
+		});
 	}
 
 	@Override
@@ -212,21 +234,13 @@ public final class VlownScreen extends Screen {
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		// Dim the world a little, no blur, so changes stay visible around the panel.
 		graphics.fill(0, 0, width, height, 0x55000000);
-		Sprites.draw(graphics, "background", left, top, panelWidth, panelHeight);
-		graphics.text(font, "Vlown Visuals", left + 10, top + 9, 0xFFFFFFFF);
-		graphics.text(font, modules.get(selected).name(), left + pageX(), top + HEADER - 12, 0xFFB8A4FF);
-		scrollbar(graphics, left + LIST_WIDTH + 12, top + HEADER, visibleRows * ROW - 2, visibleRows, modules.size(), listScroll);
-		scrollbar(graphics, left + panelWidth - 8, top + HEADER, panelHeight - HEADER - 34, pageRows, page().size(), pageScroll);
-	}
-
-	/** Drawn only when there is more than fits. */
-	private void scrollbar(GuiGraphicsExtractor graphics, int x, int y, int length, int shown, int total, int scroll) {
-		if (total <= shown) {
-			return;
-		}
-		int thumb = Math.max(12, length * shown / total);
-		Sprites.draw(graphics, "scroller_background", x, y, 5, length);
-		Sprites.draw(graphics, "scroller", x, y + (length - thumb) * scroll / (total - shown), 5, thumb);
+		OreStyle.panel(graphics, left, top, panelWidth, panelHeight, 18);
+		graphics.text(font, "Vlown Visuals", left + 10, top + 6, OreStyle.TEXT_DARK, false);
+		graphics.text(font, modules.get(selected).name(), left + pageX(), top + HEADER - 11, OreStyle.ACCENT);
+		OreStyle.scrollbar(graphics, left + LIST_WIDTH + 12, top + HEADER, visibleRows * ROW - 2, visibleRows,
+				modules.size(), listScroll);
+		OreStyle.scrollbar(graphics, left + panelWidth - 8, top + HEADER, panelHeight - HEADER - 34, pageRows,
+				page().size(), pageScroll);
 	}
 
 	@Override

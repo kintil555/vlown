@@ -32,12 +32,23 @@ layout(std140) uniform Globals {
     vec4 VlownFog1;
     // Vlown ground fog: xy = camera block x and z wrapped to 1024. zw = rim light: strength (0 = off) and the width of the rim (post effect).
     vec4 VlownFog2;
+    // Vlown ground fog: x = 1 / size of a height grid cell in blocks (0.125 on the surface, 0.5 in caves), y = 1 in caves,
+    // z = noise frequency factor (1 on the surface, 2 in caves).
+    vec4 VlownFog3;
     // Vlown ground fog: xy = wrapped x and z of a disturbance (the player, then the trail behind), z = its age 0..1
     // (above 1 = unused).
     vec4 VlownFogStamp[24];
     // Vlown ground fog: height of the ground, 32 x 32 cells of 8 blocks (cell k = row * 32 + column, wrapped), one byte per
     // cell, little endian in each int. The world height is VlownFog1.w + byte.
     ivec4 VlownFogHeight[64];
+    // Vlown glow editor: x = number of entries.
+    vec4 VlownGlowInfo;
+    // Vlown glow: atlas rect of the texture (u0, v0, u1, v1).
+    vec4 VlownGlowRect[64];
+    // Vlown glow: x = intensity 0.25..8, y = threshold (+2 when lit in the dark), z = radius 0..3, w = visible distance.
+    vec4 VlownGlowParam[64];
+    // Vlown glow: 256 bit mask of glowing texels, two vectors per entry.
+    ivec4 VlownGlowMask[128];
 };
 
 #endif

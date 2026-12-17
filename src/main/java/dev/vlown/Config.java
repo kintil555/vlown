@@ -4,10 +4,15 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 
 /** User settings. Fields are read by chunk builder threads, so they are volatile. */
@@ -33,6 +38,13 @@ public final class Config {
 	public volatile boolean fallingLeaves = true;
 	public volatile int fallingLeafAmount = 5;
 	public volatile boolean leavesOnPlayer = true;
+
+	/** Ground fog in caves. */
+	public volatile boolean caveDust = true;
+	public volatile int caveDustAmount = 4;
+
+	/** Snow on the feet and the body of mobs and players. */
+	public volatile boolean entitySnow = true;
 
 	public volatile boolean gusts = true;
 	public volatile int gustCount = 8;
@@ -69,22 +81,55 @@ public final class Config {
 	public volatile boolean bloom = true;
 	public volatile int bloomStrength = 5;
 
+
+	/** User painted glowing texels per block texture. Render thread only. */
+	public List<Glow> glow = new ArrayList<>();
+
+	/** Version of the bundled glow preset already merged into {@link #glow}. */
+	public int glowPreset;
+	private static final int GLOW_PRESET = 1;
+
 	public static Config get() {
 		return instance;
 	}
 
 	public static void load() {
 		if (!Files.exists(FILE)) {
+			instance.addGlowPreset();
 			return;
 		}
 		try {
 			Config read = GSON.fromJson(Files.readString(FILE), Config.class);
 			if (read != null) {
+				read.addGlowPreset();
 				read.clamp();
 				instance = read;
 			}
 		} catch (IOException | JsonParseException e) {
 			System.err.println("[vlown] Could not read config, using defaults: " + e.getMessage());
+		}
+	}
+
+	/** Adds bundled entries for textures the user has not set up, once, so "Reset block" stays reset. */
+	private void addGlowPreset() {
+		if (glowPreset >= GLOW_PRESET) {
+			return;
+		}
+		if (glow == null) {
+			glow = new ArrayList<>();
+		}
+		try (InputStream in = Config.class.getResourceAsStream("/assets/vlown/glow_defaults.json")) {
+			Glow[] preset = GSON.fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), Glow[].class);
+			for (Glow entry : preset) {
+				// An entry with nothing painted does nothing, so the preset may replace it.
+				glow.removeIf(g -> g != null && entry.texture.equals(g.texture) && (g.mask == null || g.empty()));
+				if (glow.stream().noneMatch(g -> g != null && entry.texture.equals(g.texture))) {
+					glow.add(entry);
+				}
+			}
+			glowPreset = GLOW_PRESET;
+		} catch (IOException | JsonParseException e) {
+			System.err.println("[vlown] Could not read the glow preset: " + e.getMessage());
 		}
 	}
 
@@ -110,6 +155,7 @@ public final class Config {
 		leafStrength = Math.clamp(leafStrength, 0, 15);
 		leafSpeed = Math.clamp(leafSpeed, 0, 15);
 		fallingLeafAmount = Math.clamp(fallingLeafAmount, 1, 10);
+		caveDustAmount = Math.clamp(caveDustAmount, 1, 10);
 		gustCount = Math.clamp(gustCount, 1, 20);
 		gustLength = Math.clamp(gustLength, 1, 10);
 		gustOpacity = Math.clamp(gustOpacity, 1, 10);
@@ -125,5 +171,10 @@ public final class Config {
 		rimStrength = Math.clamp(rimStrength, 1, 10);
 		rimWidth = Math.clamp(rimWidth, 1, 10);
 		bloomStrength = Math.clamp(bloomStrength, 1, 10);
+		if (glow == null) {
+			glow = new ArrayList<>();
+		}
+		glow.removeIf(g -> g == null || g.texture == null);
+		glow.forEach(Glow::clamp);
 	}
 }

@@ -40,7 +40,12 @@ public final class BiomeAtmosphere {
 	private static final int HAZE = 3;
 	private static final int EXPOSURE = 4;
 	private static final int FOG = 5;
-	private static final int SIZE = FOG + FOG_KINDS;
+	/** Cave fog: how far the player is underground (0..1), then the colour of the cave biome. */
+	private static final int CAVE_AMOUNT = FOG + FOG_KINDS;
+	private static final int CAVE_COLOR = CAVE_AMOUNT + 1;
+	private static final int SIZE = CAVE_COLOR + 3;
+	/** Cave fog is mist lit by the cave, so it is darker than the surface fog. */
+	private static final float CAVE_LIGHT = 0.6F;
 
 	private static final int SAMPLE_SPACING = 16;
 	private static final float EASE = 0.06F;
@@ -157,6 +162,38 @@ public final class BiomeAtmosphere {
 		// Caves and tunnels keep their own look: only sky-lit places take the biome colour.
 		int sky = level.getBrightness(LightLayer.SKY, BlockPos.containing(player.getX(), player.getEyeY(), player.getZ()));
 		target[EXPOSURE] = Math.clamp((sky - 6) / 9.0F, 0.0F, 1.0F);
+		// Underground: no sky light reaches the head and the sky is not in view.
+		BlockPos head = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
+		target[CAVE_AMOUNT] = sky <= 6 && !level.canSeeSky(head) ? 1.0F : 0.0F;
+		float[] color = caveBiomeColor(level.getBiome(head));
+		target[CAVE_COLOR] = color[0];
+		target[CAVE_COLOR + 1] = color[1];
+		target[CAVE_COLOR + 2] = color[2];
+	}
+
+	/** Fog colour of a cave biome; every other underground place gets a neutral cool grey. */
+	private static float[] caveBiomeColor(Holder<Biome> biome) {
+		String path = biome.unwrapKey().map(key -> key.identifier().getPath()).orElse("");
+		return switch (path) {
+			case "lush_caves" -> new float[] {0.60F, 1.00F, 0.55F};
+			case "dripstone_caves" -> new float[] {0.95F, 0.78F, 0.60F};
+			case "deep_dark" -> new float[] {0.30F, 0.85F, 0.95F};
+			case "ice_caves" -> new float[] {0.75F, 0.92F, 1.00F};
+			case "sulfur_caves" -> new float[] {1.00F, 0.92F, 0.35F};
+			default -> new float[] {0.70F, 0.76F, 0.85F};
+		};
+	}
+
+	/** 0..1: how far underground the player is. Zero on the surface and in other dimensions. */
+	static float caveAmount(float partial) {
+		return Math.clamp(get(CAVE_AMOUNT, partial), 0.0F, 1.0F);
+	}
+
+	/** Colour of the cave fog: the colour of the cave biome the player is in. */
+	static void caveColor(float partial, float[] out) {
+		out[0] = get(CAVE_COLOR, partial) * CAVE_LIGHT;
+		out[1] = get(CAVE_COLOR + 1, partial) * CAVE_LIGHT;
+		out[2] = get(CAVE_COLOR + 2, partial) * CAVE_LIGHT;
 	}
 
 	private static float get(int index, float partial) {

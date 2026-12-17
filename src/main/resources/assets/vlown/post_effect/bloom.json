@@ -1,9 +1,29 @@
 {
     "targets": {
-        "a": {},
-        "b": {},
-        "core": {},
-        "halo": {},
+        "a": {
+            "width": 2,
+            "height": 2
+        },
+        "b": {
+            "width": 2,
+            "height": 2
+        },
+        "core": {
+            "width": 2,
+            "height": 2
+        },
+        "q1": {
+            "width": 4,
+            "height": 4
+        },
+        "q2": {
+            "width": 4,
+            "height": 4
+        },
+        "halo": {
+            "width": 4,
+            "height": 4
+        },
         "swap": {}
     },
     "passes": [
@@ -21,7 +41,16 @@
                     "use_depth_buffer": true
                 }
             ],
-            "output": "a"
+            "output": "a",
+            "uniforms": {
+                "ExtractConfig": [
+                    {
+                        "name": "Wide",
+                        "type": "float",
+                        "value": 0.0
+                    }
+                ]
+            }
         },
         {
             "vertex_shader": "minecraft:core/screentriangle",
@@ -83,15 +112,40 @@
         },
         {
             "vertex_shader": "minecraft:core/screentriangle",
+            "fragment_shader": "vlown:post/bloom_extract",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "minecraft:main"
+                },
+                {
+                    "sampler_name": "MainDepth",
+                    "target": "minecraft:main",
+                    "use_depth_buffer": true
+                }
+            ],
+            "output": "a",
+            "uniforms": {
+                "ExtractConfig": [
+                    {
+                        "name": "Wide",
+                        "type": "float",
+                        "value": 1.0
+                    }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screentriangle",
             "fragment_shader": "vlown:post/bloom_blur",
             "inputs": [
                 {
                     "sampler_name": "In",
-                    "target": "core",
+                    "target": "a",
                     "bilinear": true
                 }
             ],
-            "output": "b",
+            "output": "q1",
             "uniforms": {
                 "BlurConfig": [
                     {
@@ -116,11 +170,11 @@
             "inputs": [
                 {
                     "sampler_name": "In",
-                    "target": "b",
+                    "target": "q1",
                     "bilinear": true
                 }
             ],
-            "output": "a",
+            "output": "q2",
             "uniforms": {
                 "BlurConfig": [
                     {
@@ -145,11 +199,11 @@
             "inputs": [
                 {
                     "sampler_name": "In",
-                    "target": "a",
+                    "target": "q2",
                     "bilinear": true
                 }
             ],
-            "output": "b",
+            "output": "q1",
             "uniforms": {
                 "BlurConfig": [
                     {
@@ -174,7 +228,7 @@
             "inputs": [
                 {
                     "sampler_name": "In",
-                    "target": "b",
+                    "target": "q1",
                     "bilinear": true
                 }
             ],
