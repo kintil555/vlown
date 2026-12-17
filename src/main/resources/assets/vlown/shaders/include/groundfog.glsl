@@ -58,9 +58,12 @@ float vlownFogDensity(vec2 wp, float height, float t, vec3 part) {
     vec2 lift = vec2(0.9, -0.7) * height;
     vec2 warp = 2.0 * vec2(sin(q.y * (VLOWN_TAU * 100.0 / 1024.0) + t * (VLOWN_TAU * 61.0 / 4096.0)),
         sin(q.x * (VLOWN_TAU * 83.0 / 1024.0) - t * (VLOWN_TAU * 47.0 / 4096.0) + 1.7));
-    float base = vlownPNoise((q + offA + warp + lift) * 0.0625, 64) * 0.5
-        + vlownPNoise((q + offB + lift * 1.7) * 0.125 + vec2(31.0, 17.0), 128) * 0.3
-        + vlownPNoise((q + offC - lift) * 0.25 + vec2(7.0, 53.0), 256) * 0.2;
+    // Caves use finer patches: twice the frequency and twice the lattice period, so the seam at 1024 blocks stays closed.
+    int m = VlownFog3.z > 1.5 ? 2 : 1;
+    float fm = float(m);
+    float base = vlownPNoise((q + offA + warp + lift) * (0.0625 * fm), 64 * m) * 0.5
+        + vlownPNoise((q + offB + lift * 1.7) * (0.125 * fm) + vec2(31.0, 17.0), 128 * m) * 0.3
+        + vlownPNoise((q + offC - lift) * (0.25 * fm) + vec2(7.0, 53.0), 256 * m) * 0.2;
     float thr = VlownFog0.w;
     float density = smoothstep(thr - 0.22, thr + 0.22, base);
     return density * (1.0 - part.z * 0.9) * (0.35 + 0.65 * base);
@@ -76,7 +79,7 @@ float vlownFogCell(ivec2 c) {
 // World height of the ground at a wrapped world position, smoothly interpolated between the cells of 8 blocks.
 // It only depends on the world, never on the camera. 128 cells wrap exactly like the 1024 block world positions.
 float vlownGroundHeight(vec2 wp) {
-    vec2 cp = wp * 0.125 - 0.5;
+    vec2 cp = wp * VlownFog3.x - 0.5;
     ivec2 i0 = ivec2(floor(cp));
     vec2 f = fract(cp);
     float a = vlownFogCell(i0);
@@ -141,8 +144,8 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     // does not depend on whether the view is down (short ray) or towards the horizon (long ray).
     float path = max((t1 - t0) * len, 2.5);
     tau *= path / float(FOG_STEPS) * 0.45 * VlownFog0.x;
-    // The height grid reaches 128 blocks; only at its far end does the fog fade out.
-    float far = 1.0 - smoothstep(104.0, 128.0, len);
+        // In caves the grid only covers 64 blocks around the player, so the fog fades out before its edge.
+    float far = VlownFog3.y > 0.5 ? 1.0 - smoothstep(22.0, 31.0, len) : 1.0 - smoothstep(104.0, 128.0, len);
     float alpha = (1.0 - exp(-tau)) * 0.85 * far;
     // Screen-space Bayer dither, like the foam: the alpha is rounded to a few steps and neighbouring steps mix in the
     // pattern. The fog volume stays soft, and its transparency is visibly dithered. The cell is the Dither size setting.
