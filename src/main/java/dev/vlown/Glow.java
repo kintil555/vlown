@@ -100,6 +100,11 @@ public final class Glow {
 				}
 			}
 		}
+		if (!c.glow.isEmpty() && Math.random() < 0.02) {
+			System.out.println("[glowprobe] entries=" + c.glow.size() + " sent=" + count + (count > 0
+					? " rect=" + sprites[0].getU0() + "," + sprites[0].getV0() + "," + sprites[0].getU1() + "," + sprites[0].getV1()
+							+ " mask=" + java.util.Arrays.toString(entries[0].mask) : ""));
+		}
 		builder.putVec4(count, 0.0F, 0.0F, 0.0F);
 		// std140 arrays: all rects, then all settings, then all masks.
 		for (int i = 0; i < MAX; i++) {
