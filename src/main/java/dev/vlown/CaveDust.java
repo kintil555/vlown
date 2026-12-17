@@ -43,15 +43,15 @@ public final class CaveDust {
 			return;
 		}
 		TextureAtlasSprite sprite = minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES)
-				.getSprite(Identifier.withDefaultNamespace("generic_0"));
-		// Motes live about 5 seconds, so this settles near amount * 50 on screen.
+				.getSprite(Identifier.withDefaultNamespace("generic_4"));
+		// Motes live about 5 seconds, so this settles near amount * 25 around the player.
 		for (int i = 0; i < config.caveDustAmount; i++) {
-			if (RANDOM.nextFloat() >= 0.5F) {
+			if (RANDOM.nextFloat() >= 0.75F) {
 				continue;
 			}
 			BlockPos source = BERRIES.get(RANDOM.nextInt(BERRIES.size()));
 			double x = source.getX() + 0.5 + RANDOM.nextGaussian() * 2.0;
-			double y = source.getY() + 0.5 + RANDOM.nextGaussian() * 1.5;
+			double y = source.getY() + 1.0 - RANDOM.nextDouble() * 4.5;
 			double z = source.getZ() + 0.5 + RANDOM.nextGaussian() * 2.0;
 			if (level.getBlockState(BlockPos.containing(x, y, z)).isAir()) {
 				minecraft.particleEngine.add(new Mote(level, x, y, z, sprite));
@@ -81,8 +81,8 @@ public final class CaveDust {
 			friction = 1.0F;
 			gravity = 0.0F;
 			lifetime = 70 + RANDOM.nextInt(60);
-			size = 0.018F + RANDOM.nextFloat() * 0.022F;
-			setColor(0.55F, 1.0F, 0.25F);
+			size = 0.05F + RANDOM.nextFloat() * 0.045F;
+			setColor(0.45F, 1.0F, 0.2F);
 		}
 
 		/** Grows in and shrinks out, so motes never pop. */
