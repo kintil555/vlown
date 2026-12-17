@@ -31,3 +31,37 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: rgba(0, 0, 0
 .chip.on { background: var(--accent-bg); }
 .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--field-hi); border-radius: 4px; }
+
+/* Sprites of the OreUI recreation pack, nine-sliced like the in-game .mcmeta files (2x scale). */
+* { image-rendering: pixelated; }
+.panel { background: none; border: 0; border-radius: 0; border-style: solid; border-width: 4px;
+  border-image: url(sprites/background.png) 2 fill / 4px stretch; }
+.header { border-bottom: 0; } .tabs { border-right: 0; }
+.tab { background: none; border-style: solid; border-width: 4px 4px 0 4px; height: 38px; padding: 4px 10px 0;
+  border-image: url(sprites/tab.png) 2 2 0 2 fill / 4px 4px 0 4px stretch; }
+.tab:hover { border-image-source: url(sprites/tab_highlighted.png); }
+.tab.sel { border-image-source: url(sprites/tab_selected.png); }
+.tab.sel:hover { border-image-source: url(sprites/tab_selected_highlighted.png); }
+.row { background: none; border-style: solid; border-width: 6px 2px 2px 2px; min-height: 44px;
+  border-image: url(sprites/text_field.png) 3 1 1 1 fill / 6px 2px 2px 2px stretch; }
+.row:hover { background: none; border-image-source: url(sprites/text_field_highlighted.png); }
+.check { width: 36px; height: 36px; font-size: 0; border: 0; background: url(sprites/checkbox.png) center / 100% 100% no-repeat; }
+.check:hover { background-image: url(sprites/checkbox_highlighted.png); }
+.check.on { background-image: url(sprites/checkbox_selected.png); }
+.check.on:hover { background-image: url(sprites/checkbox_selected_highlighted.png); }
+.row:hover .check { background-image: url(sprites/checkbox_highlighted.png); }
+.row:hover .check.on { background-image: url(sprites/checkbox_selected_highlighted.png); }
+.chip { background: none; width: 36px; height: 36px; border-style: solid; border-width: 8px; padding: 0;
+  border-image: url(sprites/button.png) 4 fill / 8px stretch; }
+.chip:hover { border-image-source: url(sprites/button_highlighted.png); }
+.chip.on { border-image-source: url(sprites/realms_button.png); }
+.chip.on:hover { border-image-source: url(sprites/realms_button_highlighted.png); }
+.close { width: 28px; height: 28px; font-size: 0; background: url(sprites/cross_button.png) center / 100% 100% no-repeat; }
+.close:hover { background-image: url(sprites/cross_button_highlighted.png); }
+.slider { -webkit-appearance: none; appearance: none; background: none; height: 40px; }
+.slider::-webkit-slider-runnable-track { height: 40px; border-style: solid; border-width: 10px 4px;
+  border-image: url(sprites/slider.png) 5 2 fill / 10px 4px stretch; }
+.slider:hover::-webkit-slider-runnable-track { border-image-source: url(sprites/slider_highlighted.png); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 40px; margin-top: -10px;
+  border-style: solid; border-width: 4px 4px 6px 4px; border-image: url(sprites/slider_handle.png) 2 2 3 2 fill / 4px 4px 6px 4px stretch; }
+.slider:hover::-webkit-slider-thumb { border-image-source: url(sprites/slider_handle_highlighted.png); }

@@ -70,12 +70,13 @@ final class OreUiServer implements AutoCloseable {
 			}
 			String path = exchange.getRequestURI().getPath().substring(token.length() + 2);
 			String method = exchange.getRequestMethod();
-			if (method.equals("GET") && FILES.containsKey(path)) {
+			boolean sprite = path.matches("sprites/[a-z_]+\\.png");
+			if (method.equals("GET") && (sprite || FILES.containsKey(path))) {
 				try (InputStream in = OreUiServer.class.getResourceAsStream("/assets/vlown/oreui/" + path)) {
 					if (in == null) {
 						send(exchange, 404, "text/plain", "missing".getBytes(StandardCharsets.UTF_8));
 					} else {
-						send(exchange, 200, FILES.get(path), in.readAllBytes());
+						send(exchange, 200, sprite ? "image/png" : FILES.get(path), in.readAllBytes());
 					}
 				}
 			} else if (method.equals("GET") && path.equals("api/state")) {
