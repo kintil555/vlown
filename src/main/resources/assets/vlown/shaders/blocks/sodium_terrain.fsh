@@ -170,6 +170,10 @@ void main() {
 #endif
 
 #ifndef OIT_ALPHA_ONLY
+    // Glowing details of dim blocks stay visible in the dark, so there is something to bloom.
+    if (vlownSoftGlows(vlownType, texel.rgb)) {
+        color.rgb = max(color.rgb, texel.rgb * 0.85);
+    }
     color.rgb = vlownGroundFog(color.rgb, vlownRel);
 #endif
 

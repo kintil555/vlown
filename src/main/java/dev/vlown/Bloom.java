@@ -1,5 +1,8 @@
 package dev.vlown;
 
+import java.util.Set;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -11,12 +14,26 @@ public final class Bloom {
 	/** Lowest light emission that blooms: lanterns, lava, froglights, glowstone, torches; not redstone torches. */
 	private static final int MIN_EMISSION = 10;
 	private static final int GLOW = 4;
+	private static final int SOFT_GLOW = 8;
+	/** Dim or unlit blocks with glowing details; the shader picks those texels by colour. None of them sways. */
+	private static final Set<Block> SOFT = Set.of(Blocks.MAGMA_BLOCK, Blocks.CRYING_OBSIDIAN,
+			Blocks.AMETHYST_BLOCK, Blocks.BUDDING_AMETHYST, Blocks.AMETHYST_CLUSTER, Blocks.LARGE_AMETHYST_BUD,
+			Blocks.MEDIUM_AMETHYST_BUD, Blocks.SMALL_AMETHYST_BUD,
+			Blocks.SCULK, Blocks.SCULK_VEIN, Blocks.SCULK_SENSOR, Blocks.CALIBRATED_SCULK_SENSOR,
+			Blocks.SCULK_CATALYST, Blocks.SCULK_SHRIEKER,
+			Blocks.ICICLE, Blocks.ICE_CRYSTAL);
 
 	private Bloom() {
 	}
 
 	public static int mark(BlockState state, int flags) {
-		if (!Config.get().bloom || state.getLightEmission() < MIN_EMISSION) {
+		if (!Config.get().bloom) {
+			return flags;
+		}
+		if (SOFT.contains(state.getBlock())) {
+			return (flags & 3) == 0 ? flags | SOFT_GLOW : flags;
+		}
+		if (state.getLightEmission() < MIN_EMISSION) {
 			return flags;
 		}
 		if ((flags & 3) == 0) {
