@@ -1,3 +1,8 @@
+[12:47:00] [Worker-Main-3/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[12:47:00] [Worker-Main-2/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[12:47:00] [Worker-Main-3/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[12:47:01] [Signaling/WARN] (Minecraft) Signaling authentication rejected; reconnect disabled for this service
+
 java.util.concurrent.CompletionException: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=null]
 	at java.base/java.util.concurrent.CompletableFuture.wrapInCompletionException(CompletableFuture.java:323)
 	at java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:359)
@@ -31,7 +36,7 @@ ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
 ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
 ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
 ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
-[08:16:12] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+[12:47:03] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
 
 java.lang.IllegalStateException: Failed to open OpenAL device
 	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:274)
@@ -51,100 +56,95 @@ java.lang.IllegalStateException: Failed to open OpenAL device
 	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1261)
 	at knot//net.minecraft.client.Minecraft.run$mixinextras$wrapped$281(Minecraft.java:984)
 	at knot//net.minecraft.client.Minecraft.mixinextras$bridge$run$mixinextras$wrapped$281$282(Minecraft.java)
-	at knot//net.minecraft.client.Minecraft.wrapMethod$zcb000$fabric-client-gametest-api-v1$onRun(Minecraft.java:3770)
+	at knot//net.minecraft.client.Minecraft.wrapMethod$zli000$fabric-client-gametest-api-v1$onRun(Minecraft.java:6770)
 	at knot//net.minecraft.client.Minecraft.run(Minecraft.java)
 	at knot//net.minecraft.client.main.Main.main(Main.java:292)
 	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
 	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
 	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
 	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
-[08:16:12] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
-[08:16:13] [Download-1/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
-[08:16:17] [Worker-Main-3/INFO] (Minecraft) Loaded 1919 advancements
-[08:16:17] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.GenericMessageScreen@4eeab8d1
-[08:16:17] [Render thread/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 68 new biomes in 1.469 ms
-[08:16:17] [Server thread/INFO] (Minecraft) Starting integrated minecraft server version 26.4
-[08:16:18] [Server thread/INFO] (Minecraft) Selecting global world spawn...
-[08:16:18] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
-[08:16:18] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
-[08:16:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:overworld
-[08:16:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_nether
-[08:16:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_end
-[08:16:18] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:18] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Server thread/INFO] (Minecraft) Loading 48 chunks for player spawn...
-[08:16:19] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:19] [Server thread/INFO] (Minecraft) Time elapsed: 1866 ms
-[08:16:20] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:20] [Server thread/INFO] (Minecraft) Player0[local:E:33d8b174] logged in with entity id 1 at (0.5, -60.0, 0.5)
-[08:16:20] [Server thread/INFO] (Minecraft) System chat: Player0 joined the game
-[08:16:20] [Server thread/INFO] (Minecraft) Changing view distance to 5, from 10
-[08:16:20] [Server thread/INFO] (Minecraft) Changing simulation distance to 12, from 0
-[08:16:20] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:20] [Render thread/INFO] (ChunkBuilder) Started 1 worker threads
-[08:16:20] [Render thread/INFO] (Minecraft) Loaded 2 advancements
-[08:16:20] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:20] [Render thread/INFO] (ChunkBuilder) Stopping worker threads
-[08:16:20] [Render thread/INFO] (ChunkBuilder) Started 1 worker threads
-[08:16:20] [Render thread/WARN] (Minecraft) Requested post effect does not exist: minecraft:end_of_frame
-[08:16:20] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
-[08:16:21] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:21] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
-[08:16:21] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:21] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
-[08:16:22] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:23] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:23] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:23] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:23] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@165013c4
-[08:16:24] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: null
-[08:16:29] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 7684ms or 153 ticks behind
-[08:16:30] [Server thread/INFO] (Minecraft) System chat: Set minecraft:overworld to time marker minecraft:noon
-[08:16:30] [Server thread/INFO] (Minecraft) System chat: Set the weather to clear
-[08:16:30] [Server thread/INFO] (Minecraft) System chat: Successfully filled 986 block(s)
-[08:16:30] [Server thread/INFO] (Minecraft) System chat: Successfully filled 9 block(s)
-[08:16:30] [Server thread/INFO] (Minecraft) System chat: Successfully filled 778 block(s)
-[08:16:30] [Server thread/INFO] (Minecraft) System chat: Successfully filled 72 block(s)
-[08:16:30] [Server thread/INFO] (Minecraft) System chat: Changed the block at 0, -60, 8
-[08:16:30] [Server thread/INFO] (Minecraft) System chat: Teleported Player0 to 0.500000, -60.000000, 0.500000
-[08:16:53] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
-[08:16:54] [Server thread/INFO] (Minecraft) Player0 lost connection: Disconnected
-[08:16:54] [Server thread/INFO] (Minecraft) System chat: Player0 left the game
-[08:16:54] [Server thread/INFO] (Minecraft) Stopping singleplayer server as player logged out
-[08:16:54] [Server thread/INFO] (Minecraft) Stopping server
-[08:16:54] [Server thread/INFO] (Minecraft) Saving players
-[08:16:54] [Server thread/INFO] (Minecraft) Saving worlds
-[08:16:54] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:overworld
-[08:16:55] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_nether
-[08:16:55] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_end
-[08:16:55] [Render thread/INFO] (ChunkBuilder) Stopping worker threads
-[08:16:55] [Render thread/INFO] (Minecraft) Stopping!
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[12:47:03] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[12:47:04] [Download-2/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[12:47:07] [Worker-Main-2/INFO] (Minecraft) Loaded 1919 advancements
+[12:47:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.GenericMessageScreen@17a84192
+[12:47:07] [Render thread/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 68 new biomes in 1.109 ms
+[12:47:07] [Server thread/INFO] (Minecraft) Starting integrated minecraft server version 26.4
+[12:47:08] [Server thread/INFO] (Minecraft) Selecting global world spawn...
+[12:47:08] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
+[12:47:08] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[12:47:08] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:overworld
+[12:47:08] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_nether
+[12:47:08] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_end
+[12:47:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Server thread/INFO] (Minecraft) Loading 48 chunks for player spawn...
+[12:47:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Server thread/INFO] (Minecraft) Time elapsed: 1470 ms
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:09] [Server thread/INFO] (Minecraft) Player0[local:E:b360a9a5] logged in with entity id 1 at (0.5, -60.0, 0.5)
+[12:47:09] [Server thread/INFO] (Minecraft) System chat: Player0 joined the game
+[12:47:09] [Server thread/INFO] (Minecraft) Changing view distance to 5, from 10
+[12:47:09] [Server thread/INFO] (Minecraft) Changing simulation distance to 12, from 0
+[12:47:09] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:10] [Render thread/INFO] (ChunkBuilder) Started 1 worker threads
+[12:47:10] [Render thread/INFO] (Minecraft) Loaded 2 advancements
+[12:47:10] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:10] [Render thread/INFO] (ChunkBuilder) Stopping worker threads
+[12:47:10] [Render thread/INFO] (ChunkBuilder) Started 1 worker threads
+[12:47:10] [Render thread/WARN] (Minecraft) Requested post effect does not exist: minecraft:end_of_frame
+[12:47:10] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[12:47:10] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:10] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[12:47:10] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:10] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[12:47:11] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:11] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:11] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:11] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2334ms or 46 ticks behind
+[12:47:11] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:12] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:12] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:12] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:12] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screens.LevelLoadingScreen@1303bf36
+[12:47:12] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: null
+[12:47:15] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[12:47:18] [Server thread/INFO] (Minecraft) Player0 lost connection: Disconnected
+[12:47:18] [Server thread/INFO] (Minecraft) System chat: Player0 left the game
+[12:47:18] [Server thread/INFO] (Minecraft) Stopping singleplayer server as player logged out
+[12:47:18] [Server thread/INFO] (Minecraft) Stopping server
+[12:47:18] [Server thread/INFO] (Minecraft) Saving players
+[12:47:18] [Server thread/INFO] (Minecraft) Saving worlds
+[12:47:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:overworld
+[12:47:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_nether
+[12:47:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_end
+[12:47:19] [Render thread/INFO] (ChunkBuilder) Stopping worker threads
+[12:47:19] [Render thread/INFO] (Minecraft) Stopping!
 
 [Incubating] Problems report is available at: file:///home/runner/work/vlown/vlown/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 2m 1s
+BUILD SUCCESSFUL in 1m 19s
 10 actionable tasks: 9 executed, 1 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html
