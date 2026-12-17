@@ -4,6 +4,7 @@ import com.mojang.blaze3d.buffers.Std140Builder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -83,8 +84,8 @@ public final class Glow {
 		Glow[] entries = new Glow[MAX];
 		TextureAtlasSprite[] sprites = new TextureAtlasSprite[MAX];
 		int count = 0;
-		if (c.bloom && Minecraft.getInstance().getTextureManager()
-				.getTexture(TextureAtlas.LOCATION_BLOCKS) instanceof TextureAtlas atlas) {
+		if (c.bloom && !c.glow.isEmpty()) {
+			TextureAtlas atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
 			for (Glow glow : c.glow) {
 				Identifier id = Identifier.tryParse(glow.texture);
 				// Nothing painted: the built-in glow stays.
