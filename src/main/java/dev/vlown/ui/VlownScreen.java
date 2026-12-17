@@ -66,6 +66,9 @@ public final class VlownScreen extends Screen {
 			toggle(page, "Cave fog", () -> c.caveDust, () -> c.caveDust = !c.caveDust, false);
 			slider(page, 1, 10, () -> c.caveDustAmount, "Amount", v -> c.caveDustAmount = v, false);
 		}));
+		modules.add(new Module("Snow on mobs", page -> {
+			toggle(page, "Snow on mobs and player", () -> c.entitySnow, () -> c.entitySnow = !c.entitySnow, false);
+		}));
 		modules.add(new Module("Falling leaves", page -> {
 			toggle(page, "Falling leaves", () -> c.fallingLeaves, () -> c.fallingLeaves = !c.fallingLeaves, false);
 			slider(page, 1, 10, () -> c.fallingLeafAmount, "Amount", v -> c.fallingLeafAmount = v, false);

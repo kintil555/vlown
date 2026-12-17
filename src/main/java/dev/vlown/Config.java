@@ -43,6 +43,9 @@ public final class Config {
 	public volatile boolean caveDust = true;
 	public volatile int caveDustAmount = 4;
 
+	/** Snow on the feet and the body of mobs and players. */
+	public volatile boolean entitySnow = true;
+
 	public volatile boolean gusts = true;
 	public volatile int gustCount = 8;
 	public volatile int gustLength = 5;
