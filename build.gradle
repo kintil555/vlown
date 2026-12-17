@@ -21,7 +21,9 @@ repositories {
 dependencies {
 	// Optional at runtime: only the Sodium mixins compile against it.
 	compileOnly "maven.modrinth:sodium:${project.sodium_version}"
-	compileOnly "net.dimaskama:mcef-modern:${project.mcef_version}"
+	// Bundled (jar-in-jar) so the experimental Ore UI screen works without installing MCEF Modern separately.
+	implementation "net.dimaskama:mcef-modern:${project.mcef_version}"
+	include "net.dimaskama:mcef-modern:${project.mcef_version}"
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
