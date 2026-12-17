@@ -50,7 +50,7 @@ public final class EntitySnow {
 			t.last = now;
 			return t;
 		});
-		float dt = Mth.clamp((now - track.last) / 1.0e9F, 0.0F, 0.1F);
+		float dt = Math.clamp((now - track.last) / 1.0e9F, 0.0F, 0.1F);
 		track.last = now;
 
 		BlockPos feetPos = entity.blockPosition();
@@ -86,8 +86,8 @@ public final class EntitySnow {
 		} else {
 			track.body -= dt * (entity.isInWater() ? 1.0F : BODY_FADE);
 		}
-		track.feet = Mth.clamp(track.feet, 0.0F, 1.0F);
-		track.body = Mth.clamp(track.body, 0.0F, 1.0F);
+		track.feet = Math.clamp(track.feet, 0.0F, 1.0F);
+		track.body = Math.clamp(track.body, 0.0F, 1.0F);
 
 		if (TRACKS.size() > 256) {
 			Iterator<Track> it = TRACKS.values().iterator();
@@ -104,7 +104,7 @@ public final class EntitySnow {
 			return -1;
 		}
 		double relY = Mth.lerp(partialTick, entity.yOld, entity.getY()) - cameraY;
-		int u = Mth.clamp((int) Math.round((relY + 256.0) * 128.0), 0, 65535);
+		int u = Math.clamp((int) Math.round((relY + 256.0) * 128.0), 0, 65535);
 		return 254 << 24 | (u >> 8) << 16 | (u & 255) << 8 | feet << 4 | body;
 	}
 }
