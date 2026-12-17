@@ -17,17 +17,19 @@ public class VlownTest implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			context.waitTicks(40);
 			run(world, "time set midnight", "weather clear", "gamemode spectator @p",
-					"tp @p 0 104 0 0 22",
+					"tp @p 0 103 2 0 32",
 					"fill -10 99 2 10 99 18 minecraft:stone",
-					"setblock -6 100 9 minecraft:lantern",
-					"setblock -3 100 9 minecraft:sea_lantern",
-					"setblock 0 100 9 minecraft:ochre_froglight",
-					"fill 3 99 8 5 99 10 minecraft:lava",
-					"setblock 7 103 9 minecraft:chain",
-					"setblock 7 104 9 minecraft:stone",
-					"setblock 7 102 9 minecraft:lantern[hanging=true]",
-					"setblock -8 100 9 minecraft:torch",
-					"setblock -3 100 7 minecraft:stone");
+					"setblock -5 100 9 minecraft:magma_block",
+					"setblock -4 100 7 minecraft:amethyst_block",
+					"setblock -3 100 9 minecraft:amethyst_cluster",
+					"setblock -2 100 7 minecraft:sculk",
+					"setblock -1 100 9 minecraft:sculk_sensor",
+					"setblock 0 100 7 minecraft:sculk_catalyst",
+					"setblock 1 100 9 minecraft:sculk_shrieker",
+					"setblock 2 100 7 minecraft:crying_obsidian",
+					"setblock 3 100 9 minecraft:ice_crystal",
+					"setblock 4 100 7 minecraft:icicle[vertical_direction=up]",
+					"setblock 5 100 9 minecraft:calibrated_sculk_sensor");
 			context.waitTicks(100);
 			context.takeScreenshot("bloom_night");
 			run(world, "time set noon");
