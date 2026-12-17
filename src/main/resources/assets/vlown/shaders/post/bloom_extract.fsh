@@ -8,11 +8,6 @@
 uniform sampler2D InSampler;
 uniform sampler2D MainDepthSampler;
 
-// Wide = 1 for the source of the halo, where the radius of painted glow applies.
-layout(std140) uniform ExtractConfig {
-    float Wide;
-};
-
 layout(location = 0) in vec2 texCoord;
 
 layout(location = 0) out vec4 fragColor;
@@ -28,18 +23,8 @@ void main() {
         float z = texelFetch(MainDepthSampler, p, 0).r;
         float weight = abs(c.a - VLOWN_BLOOM_ALPHA) < 0.5 / 255.0 ? 1.0
                 : (abs(c.a - VLOWN_BLOOM_FAINT_ALPHA) < 0.5 / 255.0 ? 0.12 : 0.0);
-        // Painted glow: level 4 is as bright as the built-in bloom, 8 twice as bright.
-        int code = int(c.a * 255.0 + 0.5);
-        if (code >= 208 && code <= 239) {
-            int k = code - 208;
-            weight = float((k & 7) + 1) / 4.0;
-            if (Wide > 0.5) {
-                int radius = k >> 3;
-                weight *= radius == 0 ? 0.25 : radius == 1 ? 0.6 : radius == 2 ? 1.0 : 1.6;
-            }
-        }
         if (z > 0.0 && weight > 0.0) {
-            sum += c.rgb * c.rgb * weight * 0.5;
+            sum += c.rgb * c.rgb * weight;
             near = max(near, 1.0 / (1.0 + 0.05 / z / 8.0));
         }
     }

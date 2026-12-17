@@ -38,14 +38,6 @@ layout(std140) uniform Globals {
     // Vlown ground fog: height of the ground, 32 x 32 cells of 8 blocks (cell k = row * 32 + column, wrapped), one byte per
     // cell, little endian in each int. The world height is VlownFog1.w + byte.
     ivec4 VlownFogHeight[64];
-    // Vlown glow editor: x = number of entries.
-    vec4 VlownGlowInfo;
-    // Vlown glow: atlas rect of the texture (u0, v0, u1, v1).
-    vec4 VlownGlowRect[64];
-    // Vlown glow: x = intensity 1..8, y = threshold (+2 when lit in the dark), z = radius 0..3, w = visible distance.
-    vec4 VlownGlowParam[64];
-    // Vlown glow: 256 bit mask of glowing texels, two vectors per entry.
-    ivec4 VlownGlowMask[128];
 };
 
 #endif

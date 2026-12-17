@@ -30,7 +30,7 @@ void main() {
     float z = texture(MainDepthSampler, texCoord).r;
     float dist = z > 0.0 ? 0.05 / z : 100000.0;
     vec3 light = layer(CoreSampler, dist) * 0.9 + layer(HaloSampler, dist) * 2.2;
-    vec3 glow = 1.0 - exp(-light * 2.0 * VlownCloudGrid.y);
+    vec3 glow = 1.0 - exp(-light * VlownCloudGrid.y);
     // Alpha 1 removes the bloom mark from the finished frame.
     fragColor = vec4(1.0 - (1.0 - base) * (1.0 - glow), 1.0);
 }
