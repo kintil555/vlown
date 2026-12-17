@@ -39,6 +39,7 @@ layout(location = 10) in vec3 vlownRel;
 
 #include <vlown:water.glsl>
 #include <vlown:groundfog.glsl>
+#include <vlown:bloom.glsl>
 
 #ifndef OIT_ALPHA_ONLY
 layout(location = 0) out vec4 fragColor;
@@ -120,5 +121,10 @@ void main() {
     executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
     #else
     fragColor = calculateFinalColor(color);
+    #ifndef OIT_ACCUMULATE
+    if (vlownGlows(vlownType, texel.rgb)) {
+        fragColor.a = VLOWN_BLOOM_ALPHA;
+    }
+    #endif
     #endif
 }

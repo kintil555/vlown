@@ -59,6 +59,7 @@ public final class Clouds {
 		builder.putVec4(lightX, lightY, lightZ, daylight);
 		// z = chance that a vanilla cloud cell starts a cloud, w = size scale.
 		builder.putVec4(cellX, cellZ, 0.008F * Math.clamp(c.cloudAmount, 1, 10), 0.6F + 0.08F * Math.clamp(c.cloudSize, 1, 10));
-		builder.putVec4(Math.clamp(c.cloudGrid, 1, 8), 0.0F, 0.0F, 0.0F);
+		// y = bloom strength, read by the bloom post effect.
+		builder.putVec4(Math.clamp(c.cloudGrid, 1, 8), c.bloom ? c.bloomStrength * 0.6F : 0.0F, 0.0F, 0.0F);
 	}
 }

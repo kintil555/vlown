@@ -1,0 +1,30 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+#include <vlown:bloom.glsl>
+
+// Keeps only the marked texels. rgb = colour (square root, for precision in the dim tail of the blur),
+// a = nearness of the source, 1 / (1 + distance / 8). Depth is reversed with the near plane at 0.05.
+uniform sampler2D InSampler;
+uniform sampler2D MainDepthSampler;
+
+layout(location = 0) in vec2 texCoord;
+
+layout(location = 0) out vec4 fragColor;
+
+void main() {
+    ivec2 size = textureSize(InSampler, 0);
+    vec3 sum = vec3(0.0);
+    float near = 0.0;
+    for (int i = 0; i < 4; i++) {
+        vec2 offset = vec2(i & 1, i >> 1) - 0.5;
+        ivec2 p = clamp(ivec2(gl_FragCoord.xy + offset), ivec2(0), size - 1);
+        vec4 c = texelFetch(InSampler, p, 0);
+        float z = texelFetch(MainDepthSampler, p, 0).r;
+        if (z > 0.0 && abs(c.a - VLOWN_BLOOM_ALPHA) < 0.5 / 255.0) {
+            sum += c.rgb * c.rgb;
+            near = max(near, 1.0 / (1.0 + 0.05 / z / 8.0));
+        }
+    }
+    fragColor = vec4(sqrt(sum / 4.0), near);
+}

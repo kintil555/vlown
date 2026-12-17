@@ -1,5 +1,6 @@
 package dev.vlown.mixin;
 
+import dev.vlown.Bloom;
 import dev.vlown.MeshFlags;
 import dev.vlown.Sway;
 import dev.vlown.TreeAo;
@@ -20,7 +21,7 @@ abstract class ModelBlockRendererMixin {
 	@Inject(method = "tesselateBlock", at = @At("HEAD"))
 	private void vlown$begin(BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos,
 			BlockState state, BlockStateModel model, long seed, CallbackInfo ci) {
-		MeshFlags.CURRENT.get()[0] = Sway.flags(level, pos, state);
+		MeshFlags.CURRENT.get()[0] = Bloom.mark(state, Sway.flags(level, pos, state));
 	}
 
 	/** A block that glows is lit flat by vanilla; trees are made to look like that when their AO is off. */

@@ -8,6 +8,7 @@
 #include <minecraft:globals.glsl>
 #include <vlown:water.glsl>
 #include <vlown:groundfog.glsl>
+#include <vlown:bloom.glsl>
 
 layout(location = 4) flat in uint vlownType;
 layout(location = 5) flat in uint vlownData;
@@ -183,5 +184,10 @@ void main() {
     executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
     #else
     fragColor = calculateFinalColor(color);
+    #ifndef OIT_ACCUMULATE
+    if (vlownGlows(vlownType, texel.rgb)) {
+        fragColor.a = VLOWN_BLOOM_ALPHA;
+    }
+    #endif
     #endif
 }

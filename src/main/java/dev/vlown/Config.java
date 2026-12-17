@@ -65,6 +65,10 @@ public final class Config {
 	public volatile int rimStrength = 5;
 	public volatile int rimWidth = 5;
 
+	/** Smooth depth-aware bloom around lanterns, lava, sea lanterns, froglights and other bright blocks. */
+	public volatile boolean bloom = true;
+	public volatile int bloomStrength = 5;
+
 	public static Config get() {
 		return instance;
 	}
@@ -120,5 +124,6 @@ public final class Config {
 		groundFogAmount = Math.clamp(groundFogAmount, 1, 10);
 		rimStrength = Math.clamp(rimStrength, 1, 10);
 		rimWidth = Math.clamp(rimWidth, 1, 10);
+		bloomStrength = Math.clamp(bloomStrength, 1, 10);
 	}
 }

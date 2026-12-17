@@ -43,6 +43,10 @@ public final class Sway {
 	/** Standing sign: the whole sign tilts downwind around its base, without bending. */
 	public static final int POST = 5;
 
+	/** SWING and HANGING for a block that glows (see Bloom). They move exactly like the plain kinds. */
+	public static final int SWING_GLOW = 6;
+	public static final int HANGING_GLOW = 7;
+
 	/** Height above the anchor, in blocks, after which the bend stops growing. Same value as in sway.glsl. */
 	private static final float MAX_HEIGHT = 2.5F;
 	/** Local height of the bar of a wall hanging sign; everything below it swings. Same value as in sway.glsl. */
@@ -166,7 +170,8 @@ public final class Sway {
 	}
 
 	public static int kind(int flags) {
-		return flags >> 2 & 7;
+		int kind = flags >> 2 & 7;
+		return kind == SWING_GLOW ? SWING : kind == HANGING_GLOW ? HANGING : kind;
 	}
 
 	/** How far a point at block-local height y leans, in multiples of the wind offset. Soft plants only. */

@@ -93,6 +93,10 @@ public final class VlownScreen extends Screen {
 			slider(page, 1, 10, () -> c.rimStrength, "Strength", v -> c.rimStrength = v, false);
 			slider(page, 1, 10, () -> c.rimWidth, "Width", v -> c.rimWidth = v, false);
 		}));
+		modules.add(new Module("Bloom", page -> {
+			toggle(page, "Block bloom", () -> c.bloom, () -> c.bloom = !c.bloom, true);
+			slider(page, 1, 10, () -> c.bloomStrength, "Strength", v -> c.bloomStrength = v, false);
+		}));
 		modules.add(new Module("Breeze", page -> {
 			toggle(page, "Breeze lines", () -> c.gusts, () -> c.gusts = !c.gusts, false);
 			slider(page, 1, 20, () -> c.gustCount, "Amount", v -> c.gustCount = v, false);

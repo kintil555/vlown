@@ -1,5 +1,6 @@
 package dev.vlown.sodium.mixin;
 
+import dev.vlown.Bloom;
 import dev.vlown.MeshFlags;
 import net.caffeinemc.mods.sodium.client.model.color.ColorProvider;
 import net.caffeinemc.mods.sodium.client.model.light.LightPipeline;
@@ -35,7 +36,8 @@ abstract class DefaultFluidRendererMixin {
 	private void vlown$begin(LevelSlice level, BlockState blockState, FluidState fluidState, BlockPos blockPos,
 			BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material,
 			ColorProvider<FluidState> colorProvider, FluidModel model, CallbackInfo ci) {
-		vlown$water = fluidState.is(FluidTags.WATER) ? MeshFlags.water(MeshFlags.shoreNeighbors(level, blockPos)) : 0;
+		vlown$water = fluidState.is(FluidTags.WATER) ? MeshFlags.water(MeshFlags.shoreNeighbors(level, blockPos))
+				: fluidState.is(FluidTags.LAVA) ? Bloom.mark(blockState, 0) : 0;
 	}
 
 	@Inject(method = "updateQuad", at = @At("HEAD"))
@@ -49,7 +51,7 @@ abstract class DefaultFluidRendererMixin {
 	private void vlown$markTopFace(ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material,
 			BlockPos offset, ModelQuadView quad, ModelQuadFacing facing, boolean flip, CallbackInfo ci) {
 		// Same faces as the vanilla path: the top face, not its back side.
-		MeshFlags.CURRENT.get()[0] = vlown$up && !flip ? vlown$water : 0;
+		MeshFlags.CURRENT.get()[0] = (vlown$water & 3) == 0 || vlown$up && !flip ? vlown$water : 0;
 	}
 
 	@Inject(method = "writeQuad", at = @At("RETURN"))

@@ -17,14 +17,16 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Hands the light direction and the camera's cloud cell to the cloud shader, and adds the rim light post effect. */
+/** Hands the light direction and the camera's cloud cell to the cloud shader, and adds the rim light and bloom post effects. */
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
 	private static final Identifier RIM_CHAIN = Identifier.fromNamespaceAndPath("vlown", "rim");
+	private static final Identifier BLOOM_CHAIN = Identifier.fromNamespaceAndPath("vlown", "bloom");
 
 	@Shadow
 	@Final
@@ -56,12 +58,21 @@ abstract class LevelRendererMixin {
 					+ "Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"
 					+ "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Z)V",
 			shift = At.Shift.AFTER))
-	private void vlown$rim(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState,
+	private void vlown$postEffects(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState,
 			GpuBufferSlice fogBuffer, boolean consistentDepthRequired, CallbackInfo ci, @Local FrameGraphBuilder frame) {
-		if (!Config.get().rim) {
-			return;
+		Config c = Config.get();
+		if (c.rim) {
+			vlown$post(RIM_CHAIN, frame);
 		}
-		PostChain chain = shaderManager.getPostChain(RIM_CHAIN, LevelTargetBundle.MAIN_TARGETS);
+		// After the rim light, so the glow lies over it.
+		if (c.bloom) {
+			vlown$post(BLOOM_CHAIN, frame);
+		}
+	}
+
+	@Unique
+	private void vlown$post(Identifier id, FrameGraphBuilder frame) {
+		PostChain chain = shaderManager.getPostChain(id, LevelTargetBundle.MAIN_TARGETS);
 		if (chain != null) {
 			chain.addToFrame(frame, gameRenderer.mainRenderTarget().width, gameRenderer.mainRenderTarget().height, targets);
 		}

@@ -26,10 +26,16 @@ vec2 vlownWind(vec2 world, uint data) {
     return along * vec2(0.93, 0.37) + across * vec2(-0.37, 0.93);
 }
 
+// Kinds 6 and 7 are the glowing twins of 3 and 2 (Sway.SWING_GLOW, Sway.HANGING_GLOW).
+uint vlownKind(uint type) {
+    uint kind = (type >> 2u) & 7u;
+    return kind == 6u ? 3u : (kind == 7u ? 2u : kind);
+}
+
 // How far a vertex leans, in multiples of the wind offset; y is block-local. Twin of Sway.height in Java.
 // Kinds: 1 ground plant, 2 hanging plant.
 float vlownHeight(uint type, float y) {
-    uint kind = (type >> 2u) & 7u;
+    uint kind = vlownKind(type);
     float depth = float((type >> 5u) & 7u);
     float height = 0.0;
     if (kind == 1u) {
@@ -43,7 +49,7 @@ float vlownHeight(uint type, float y) {
 // local is the vertex position inside its block, 0 to 1. Kinds 3 (chain, lantern, ceiling sign), 4 (wall hanging
 // sign) and 5 (standing sign) move as rigid bodies: no vertex moves relative to the others. ANGLE twin: Sway.ANGLE.
 vec3 vlownSway(vec3 world, uint type, uint data, vec3 local) {
-    uint kind = (type >> 2u) & 7u;
+    uint kind = vlownKind(type);
     if (kind <= 2u) {
         vec2 wind = vlownWind(world.xz, data);
         if (kind == 0u) {

@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Per-face data stored in the two unused bytes of the 26.4 terrain vertex.
  * type byte: bits 0-1 type; for wind sway bits 2-4 are the kind and bits 5-6 the column depth (see Sway).
  * data byte: water = one bit per solid neighbour;
+ * bit 2 of type 0 marks a glowing block (see Bloom);
  * sway = strength (high nibble) and speed (low nibble).
  * Dither size and foam width are not stored here; they reach the shaders through the Globals block.
  * The terrain shaders (vanilla and Sodium) decode the same layout.
