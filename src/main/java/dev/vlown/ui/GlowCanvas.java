@@ -102,6 +102,11 @@ final class GlowCanvas extends AbstractWidget {
 				}
 			}
 		}
+		// Pixel grid over the whole texture.
+		for (int i = 1; i < Glow.SIZE; i++) {
+			g.fill(x + i * cell, y, x + i * cell + 1, y + getHeight(), 0x50000000);
+			g.fill(x, y + i * cell, x + getWidth(), y + i * cell + 1, 0x50000000);
+		}
 		if (isHovered) {
 			// Brush preview.
 			int size = brush.get();
