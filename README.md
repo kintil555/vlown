@@ -4,7 +4,7 @@ Toon water with three-band animated shore foam that reacts to waves (wakes and s
 
 - Foam takes the colour of the biome's water. The sky is pulled towards the biome colour (brighter than vanilla, still with white towards the horizon), and the fog and haze follow it. Settings: Biome color.
 - Ground fog lies low over the ground in desert, swamp, mangrove swamp and pale garden. It is sparse, soft and volumetric with its transparency dithered by the screen-space Bayer pattern (Dither size), wanders in changing directions, and opens up around the player and closes again behind. Settings: Ground fog. It is drawn on terrain only, so entities inside it are not fogged.
-- The simulated wave window is 14 blocks wide (was 15), to keep the Globals uniform block under 16 KB with the fog data in it.
+- The simulated wave window is 14 blocks wide (was 15). With the fog and glow editor data the Globals uniform block is about 20 KB (desktop GPUs allow 64 KB).
 - Smooth depth-aware bloom around bright blocks (light 10 and up: lanterns, lava, sea lanterns, froglights, glowstone, torches) and on the glowing details of magma, amethyst, sculk blocks, crying obsidian; icicles and ice crystals only shimmer faintly. Settings: Bloom.
 - Press **O** to open settings. Water and leaf changes apply when the screen closes.
 - Ghibli clouds replace vanilla clouds (set clouds to Fancy or Fast in video settings); they assume the vanilla 256x256 clouds.png.
@@ -14,3 +14,7 @@ Toon water with three-band animated shore foam that reacts to waves (wakes and s
 - UI sprites come from an OreUI recreation resource pack; check its license before redistributing.
 
 Build: `./gradlew build` (Java 25).
+
+## Glow editor
+
+Press `O`, open **Bloom**, then **Open configuration**. Search a block, paint the glowing pixels of its textures (left click paints, right click erases, scroll changes the brush size) and set intensity, threshold, radius, depth (visible distance) and glow in the dark. Masks are 16 x 16 per texture, up to 64 textures; a texture with nothing painted keeps the built-in glow. Blocks that share a texture share its glow.

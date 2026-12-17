@@ -96,6 +96,8 @@ public final class VlownScreen extends Screen {
 		modules.add(new Module("Bloom", page -> {
 			toggle(page, "Block bloom", () -> c.bloom, () -> c.bloom = !c.bloom, true);
 			slider(page, 1, 10, () -> c.bloomStrength, "Strength", v -> c.bloomStrength = v, false);
+			page.add(y -> new VButton(left + pageX(), y, pageWidth(), 20, false, () -> false, () -> "Open configuration",
+					() -> minecraft.gui.setScreen(new GlowScreen(this))));
 		}));
 		modules.add(new Module("Breeze", page -> {
 			toggle(page, "Breeze lines", () -> c.gusts, () -> c.gusts = !c.gusts, false);

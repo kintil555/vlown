@@ -9,6 +9,7 @@
 #include <vlown:water.glsl>
 #include <vlown:groundfog.glsl>
 #include <vlown:bloom.glsl>
+#include <vlown:glow.glsl>
 
 layout(location = 4) flat in uint vlownType;
 layout(location = 5) flat in uint vlownData;
@@ -171,7 +172,11 @@ void main() {
 
 #ifndef OIT_ALPHA_ONLY
     // Glowing details of dim blocks stay visible in the dark, so there is something to bloom.
-    if (!vlownFaint(vlownType) && vlownSoftGlows(vlownType, texel.rgb)) {
+    // A painted texture replaces the built-in glow of its block.
+    int glowEntry = vlownGlowFind(v_TexCoord);
+    bool glowPainted = glowEntry >= 0 && vlownGlowPainted(glowEntry, v_TexCoord, texel.rgb);
+    if (glowEntry >= 0 ? glowPainted && vlownGlowDark(glowEntry)
+            : !vlownFaint(vlownType) && vlownSoftGlows(vlownType, texel.rgb)) {
         color.rgb = max(color.rgb, texel.rgb * 0.85);
     }
     color.rgb = vlownGroundFog(color.rgb, vlownRel);
@@ -189,7 +194,12 @@ void main() {
     #else
     fragColor = calculateFinalColor(color);
     #ifndef OIT_ACCUMULATE
-    if (vlownGlows(vlownType, texel.rgb)) {
+    if (glowEntry >= 0) {
+        float glowAlpha = glowPainted ? vlownGlowAlpha(glowEntry, length(vlownRel)) : 0.0;
+        if (glowAlpha > 0.0) {
+            fragColor.a = glowAlpha;
+        }
+    } else if (vlownGlows(vlownType, texel.rgb)) {
         fragColor.a = vlownFaint(vlownType) ? VLOWN_BLOOM_FAINT_ALPHA : VLOWN_BLOOM_ALPHA;
     }
     #endif

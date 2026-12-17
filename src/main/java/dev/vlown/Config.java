@@ -8,6 +8,8 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 
 /** User settings. Fields are read by chunk builder threads, so they are volatile. */
@@ -69,6 +71,9 @@ public final class Config {
 	public volatile boolean bloom = true;
 	public volatile int bloomStrength = 5;
 
+	/** User painted glowing texels per block texture. Render thread only. */
+	public List<Glow> glow = new ArrayList<>();
+
 	public static Config get() {
 		return instance;
 	}
@@ -125,5 +130,10 @@ public final class Config {
 		rimStrength = Math.clamp(rimStrength, 1, 10);
 		rimWidth = Math.clamp(rimWidth, 1, 10);
 		bloomStrength = Math.clamp(bloomStrength, 1, 10);
+		if (glow == null) {
+			glow = new ArrayList<>();
+		}
+		glow.removeIf(g -> g == null || g.texture == null);
+		glow.forEach(Glow::clamp);
 	}
 }
