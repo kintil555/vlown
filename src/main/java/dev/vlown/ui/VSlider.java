@@ -58,7 +58,7 @@ final class VSlider extends AbstractWidget {
 	protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
 		double ratio = Math.clamp((value.get() - min) / (double) (max - min), 0.0, 1.0);
 		OreStyle.slider(g, getX(), getY(), getWidth(), getHeight(), ratio, HANDLE, isHovered, pressed);
-		g.centeredText(Minecraft.getInstance().font, label.get(), getX() + getWidth() / 2, getY() + 6, OreStyle.TEXT);
+		g.centeredText(Minecraft.getInstance().font, label.get(), getX() + getWidth() / 2, getY(), OreStyle.TEXT);
 	}
 
 	@Override

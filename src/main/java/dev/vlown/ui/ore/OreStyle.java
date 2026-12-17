@@ -92,12 +92,13 @@ public final class OreStyle {
 		button(g, Tone.SECONDARY, on ? x + 14 : x, y, 16, 16, hovered, false);
 	}
 
+	/** Track and handle stay in the lower part of the control, leaving the top nine pixels for the label. */
 	public static void slider(GuiGraphicsExtractor g, int x, int y, int w, int h, double ratio, int handle,
 			boolean hovered, boolean pressed) {
-		well(g, x, y + 2, w, h - 4, hovered);
+		well(g, x, y + 11, w, h - 13, hovered);
 		int handleX = x + (int) ((w - handle) * ratio);
-		g.fill(x + 1, y + 3, handleX, y + h - 3, 0xFF3C8527);
-		button(g, Tone.SECONDARY, handleX, y, handle, h, hovered, pressed);
+		g.fill(x + 1, y + 12, handleX + 1, y + h - 3, 0xFF3C8527);
+		button(g, Tone.SECONDARY, handleX, y + 9, handle, h - 9, hovered, pressed);
 	}
 
 	public static void scrollbar(GuiGraphicsExtractor g, int x, int y, int length, int shown, int total, int scroll) {
