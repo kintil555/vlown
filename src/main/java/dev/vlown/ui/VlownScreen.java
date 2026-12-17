@@ -106,6 +106,9 @@ public final class VlownScreen extends Screen {
 			page.add(y -> new VButton(left + pageX(), y, pageWidth(), 20, false, () -> false, () -> "Open configuration",
 					() -> minecraft.gui.setScreen(new GlowScreen(this))));
 		}));
+		modules.add(new Module("Experimental", page ->
+				toggle(page, dev.vlown.oreui.OreUiLauncher.available() ? "Ore UI engine (MCEF)" : "Ore UI (needs MCEF Modern)",
+						() -> c.oreUiEngine, () -> c.oreUiEngine = !c.oreUiEngine, false)));
 		modules.add(new Module("Breeze", page -> {
 			toggle(page, "Breeze lines", () -> c.gusts, () -> c.gusts = !c.gusts, false);
 			slider(page, 1, 20, () -> c.gustCount, "Amount", v -> c.gustCount = v, false);

@@ -39,7 +39,7 @@ public final class Config {
 	public volatile int fallingLeafAmount = 5;
 	public volatile boolean leavesOnPlayer = true;
 
-	/** Green motes around glow berries. */
+	/** Ground fog in caves. */
 	public volatile boolean caveDust = true;
 	public volatile int caveDustAmount = 4;
 
@@ -80,6 +80,9 @@ public final class Config {
 	/** Smooth depth-aware bloom around lanterns, lava, sea lanterns, froglights and other bright blocks. */
 	public volatile boolean bloom = true;
 	public volatile int bloomStrength = 5;
+
+	/** Experimental: show the settings in the Ore UI (react-facet) page rendered by MCEF Modern, if installed. */
+	public volatile boolean oreUiEngine = false;
 
 	/** User painted glowing texels per block texture. Render thread only. */
 	public List<Glow> glow = new ArrayList<>();

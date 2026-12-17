@@ -13,5 +13,6 @@
     "java": ">=25",
     "fabric-api": "*"
   },
+  "suggests": { "mcef-modern": "*" },
   "breaks": { "sodium": ["<0.9.4", ">=0.10.0"] }
 }
