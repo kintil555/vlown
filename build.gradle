@@ -45,7 +45,7 @@ fabricApi {
 	}
 }
 dependencies {
-	runtimeOnly "maven.modrinth:sodium:${project.sodium_version}"
+	// runtimeOnly sodium removed for the vanilla check
 }
 if (project.hasProperty("noSodium")) {
 	configurations.all { if (it.name != "compileClasspath") it.exclude group: "maven.modrinth" }
