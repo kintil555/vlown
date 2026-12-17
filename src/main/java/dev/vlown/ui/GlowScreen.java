@@ -57,7 +57,9 @@ final class GlowScreen extends Screen {
 		textureIndex = Math.clamp(textureIndex, 0, Math.max(0, textures.size() - 1));
 
 		boolean focused = search != null && search.isFocused();
-		search = new EditBox(font, left + 8, top + 22, LIST_WIDTH, 16, Component.literal("Search block"));
+		search = new EditBox(font, left + 12, top + 26, LIST_WIDTH - 8, 10, Component.literal("Search block"));
+		// The OreUI text field behind it is drawn with the background.
+		search.setBordered(false);
 		search.setMaxLength(64);
 		search.setValue(query);
 		search.setResponder(value -> {
@@ -74,8 +76,7 @@ final class GlowScreen extends Screen {
 		int middle = left + LIST_WIDTH + 16;
 		int middleWidth = panelWidth - LIST_WIDTH - SIDE_WIDTH - 32;
 		int side = left + panelWidth - SIDE_WIDTH - 8;
-		addRenderableWidget(new VButton(side, top + panelHeight - 28, SIDE_WIDTH, 20, false, () -> false, () -> "Back",
-				this::onClose));
+		addRenderableWidget(new VIcon(left + panelWidth - 20, top + 5, 14, 14, "cross_button", "Back", this::onClose));
 		if (textures.isEmpty()) {
 			return;
 		}
@@ -84,8 +85,8 @@ final class GlowScreen extends Screen {
 		cell = Math.max(3, Math.min(middleWidth, panelHeight - 92) / Glow.SIZE);
 		int size = cell * Glow.SIZE;
 		int canvasX = middle + (middleWidth - size) / 2;
-		addRenderableWidget(new VButton(middle, top + 22, 16, 16, false, () -> false, () -> "<", () -> step(-1)));
-		addRenderableWidget(new VButton(middle + middleWidth - 16, top + 22, 16, 16, false, () -> false, () -> ">",
+		addRenderableWidget(new VIcon(middle, top + 23, 23, 13, "page_backward", "Previous texture", () -> step(-1)));
+		addRenderableWidget(new VIcon(middle + middleWidth - 23, top + 23, 23, 13, "page_forward", "Next texture",
 				() -> step(1)));
 		canvas = addRenderableWidget(new GlowCanvas(canvasX, top + 42, cell, sprite, () -> find(sprite), () -> brush,
 				(x, y, erase) -> paint(sprite, x, y, erase)));
@@ -273,20 +274,40 @@ final class GlowScreen extends Screen {
 		graphics.fill(0, 0, width, height, 0x55000000);
 		Sprites.draw(graphics, "background", left, top, panelWidth, panelHeight);
 		graphics.text(font, "Bloom configuration", left + 10, top + 8, 0xFFFFFFFF);
+		Sprites.draw(graphics, search.isFocused() ? "text_field_highlighted" : "text_field", left + 8, top + 21,
+				LIST_WIDTH, 18);
+		if (query.isEmpty() && !search.isFocused()) {
+			graphics.text(font, "Search...", left + 12, top + 26, 0xFFAAAAAA);
+		}
+		if (canvas != null) {
+			Sprites.draw(graphics, "slot", canvas.getX() - 1, canvas.getY() - 1, canvas.getWidth() + 2, canvas.getHeight() + 2);
+		}
 
 		for (int i = 0; i < rows() && listScroll + i < matches.size(); i++) {
 			Block block = matches.get(listScroll + i);
 			int y = top + 42 + i * ROW;
 			boolean hovered = Sprites.inside(graphics.mouseX(), graphics.mouseY(), left + 8, y, LIST_WIDTH, ROW);
-			if (block == selected || hovered) {
-				graphics.fill(left + 8, y, left + 8 + LIST_WIDTH, y + ROW, block == selected ? 0x887A5CFF : 0x44FFFFFF);
+			if (block == selected) {
+				Sprites.draw(graphics, "realms_button", left + 8, y, LIST_WIDTH - 7, ROW);
+			} else if (hovered) {
+				Sprites.draw(graphics, "button_highlighted", left + 8, y, LIST_WIDTH - 7, ROW);
 			}
+			Sprites.draw(graphics, "slot", left + 8, y, ROW, ROW);
 			if (block.asItem() != Items.AIR) {
 				graphics.item(new ItemStack(block), left + 9, y + 1);
 			}
-			graphics.enableScissor(left + 28, y, left + 8 + LIST_WIDTH, y + ROW);
+			graphics.enableScissor(left + 28, y, left + 1 + LIST_WIDTH, y + ROW);
 			graphics.text(font, block.getName(), left + 28, y + 5, 0xFFFFFFFF);
 			graphics.disableScissor();
+		}
+
+		// List scrollbar, drawn only when there is more than fits.
+		if (matches.size() > rows()) {
+			int length = rows() * ROW;
+			int thumb = Math.max(12, length * rows() / matches.size());
+			Sprites.draw(graphics, "scroller_background", left + LIST_WIDTH + 3, top + 42, 5, length);
+			Sprites.draw(graphics, "scroller", left + LIST_WIDTH + 3,
+					top + 42 + (length - thumb) * listScroll / (matches.size() - rows()), 5, thumb);
 		}
 
 		int middle = left + LIST_WIDTH + 16;
@@ -297,7 +318,7 @@ final class GlowScreen extends Screen {
 		} else {
 			String path = textures.get(textureIndex).contents().name().getPath();
 			String label = (textureIndex + 1) + "/" + textures.size() + " " + path.substring(path.lastIndexOf('/') + 1);
-			graphics.enableScissor(middle + 18, top + 22, middle + middleWidth - 18, top + 38);
+			graphics.enableScissor(middle + 25, top + 22, middle + middleWidth - 25, top + 38);
 			graphics.centeredText(font, label, middle + middleWidth / 2, top + 26, 0xFFB8A4FF);
 			graphics.disableScissor();
 		}
