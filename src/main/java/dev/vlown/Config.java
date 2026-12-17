@@ -39,6 +39,10 @@ public final class Config {
 	public volatile int fallingLeafAmount = 5;
 	public volatile boolean leavesOnPlayer = true;
 
+	/** Green motes around glow berries. */
+	public volatile boolean caveDust = true;
+	public volatile int caveDustAmount = 4;
+
 	public volatile boolean gusts = true;
 	public volatile int gustCount = 8;
 	public volatile int gustLength = 5;
@@ -147,6 +151,7 @@ public final class Config {
 		leafStrength = Math.clamp(leafStrength, 0, 15);
 		leafSpeed = Math.clamp(leafSpeed, 0, 15);
 		fallingLeafAmount = Math.clamp(fallingLeafAmount, 1, 10);
+		caveDustAmount = Math.clamp(caveDustAmount, 1, 10);
 		gustCount = Math.clamp(gustCount, 1, 20);
 		gustLength = Math.clamp(gustLength, 1, 10);
 		gustOpacity = Math.clamp(gustOpacity, 1, 10);

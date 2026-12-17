@@ -84,7 +84,8 @@ public final class Glow {
 		Glow[] entries = new Glow[MAX];
 		TextureAtlasSprite[] sprites = new TextureAtlasSprite[MAX];
 		int count = 0;
-		if (c.bloom && !c.glow.isEmpty()) {
+		// The block atlas is only filled after the first resource load; the title screen renders before that.
+		if (c.bloom && !c.glow.isEmpty() && Minecraft.getInstance().level != null) {
 			TextureAtlas atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
 			for (Glow glow : c.glow) {
 				Identifier id = Identifier.tryParse(glow.texture);

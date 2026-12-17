@@ -62,6 +62,10 @@ public final class VlownScreen extends Screen {
 			toggle(page, "Plants and hanging", () -> c.plantSway, () -> c.plantSway = !c.plantSway, true);
 			swaySliders(page, c);
 		}));
+		modules.add(new Module("Cave dust", page -> {
+			toggle(page, "Cave dust", () -> c.caveDust, () -> c.caveDust = !c.caveDust, false);
+			slider(page, 1, 10, () -> c.caveDustAmount, "Amount", v -> c.caveDustAmount = v, false);
+		}));
 		modules.add(new Module("Falling leaves", page -> {
 			toggle(page, "Falling leaves", () -> c.fallingLeaves, () -> c.fallingLeaves = !c.fallingLeaves, false);
 			slider(page, 1, 10, () -> c.fallingLeafAmount, "Amount", v -> c.fallingLeafAmount = v, false);

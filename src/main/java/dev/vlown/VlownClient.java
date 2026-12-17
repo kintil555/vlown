@@ -24,6 +24,7 @@ public final class VlownClient implements ClientModInitializer {
 			}
 			WaterInteraction.tick(client);
 			BiomeAtmosphere.tick(client);
+			CaveDust.tick(client);
 		});
 	}
 }
