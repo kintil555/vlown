@@ -17,13 +17,14 @@ public class VlownTest implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			context.waitTicks(40);
 			run(world, "time set noon", "weather clear", "gamemode creative @p",
-					"execute at @p run tp @p ~ ~ ~ 0 8",
-					"execute at @p run summon minecraft:zombie ~1 ~ ~2.6 {NoAI:1b,Rotation:[160f,0f],TicksFrozen:2000}",
-					"execute at @p run summon minecraft:zombie ~-1 ~ ~2.6 {NoAI:1b,Rotation:[200f,0f]}");
+					"gamemode spectator @p",
+					"execute at @p run tp @p ~ ~1 ~ 0 28",
+					"execute at @p run summon minecraft:husk ~1 ~ ~2.6 {NoAI:1b,Rotation:[160f,0f],TicksFrozen:2000}",
+					"execute at @p run summon minecraft:husk ~-1 ~ ~2.6 {NoAI:1b,Rotation:[200f,0f]}");
 			context.waitTicks(60);
 			context.takeScreenshot("snow_mobs");
-			run(world, "kill @e[type=zombie]",
-					"execute at @p run fillbiome ~-32 ~-4 ~-32 ~32 ~20 ~32 minecraft:snowy_plains",
+			run(world, "kill @e[type=husk]",
+					"execute at @p run fillbiome ~-14 ~-6 ~-14 ~14 ~14 ~14 minecraft:snowy_plains",
 					"weather rain", "execute at @p run tp @p ~ ~ ~ 0 -10");
 			context.waitTicks(160);
 			context.takeScreenshot("snow_weather");
