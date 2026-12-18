@@ -131,13 +131,6 @@ void main() {
     #else
     fragColor = calculateFinalColor(color);
     #ifndef OIT_ACCUMULATE
-    // Bloom finds its sources by alpha. Cutout textures (leaves, seagrass) have soft mipmapped edges whose alpha falls
-    // into the reserved values, so opaque cutout pixels are reset to 1. Translucent layers keep their alpha.
-    #ifdef ALPHA_CUTOUT
-    if (ALPHA_CUTOUT >= 0.5) {
-        fragColor.a = 1.0;
-    }
-    #endif
     if (glowEntry >= 0) {
         float glowAlpha = glowPainted ? vlownGlowAlpha(glowEntry, length(vlownRel)) : 0.0;
         if (glowAlpha > 0.0) {

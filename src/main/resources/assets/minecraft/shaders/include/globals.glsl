@@ -49,8 +49,6 @@ layout(std140) uniform Globals {
     vec4 VlownGlowParam[64];
     // Vlown glow: 256 bit mask of glowing texels, two vectors per entry.
     ivec4 VlownGlowMask[128];
-    // Vlown glow: per cell of an 8 x 8 grid over the atlas, a 64 bit set (x, y) of the entries touching it.
-    ivec4 VlownGlowCell[64];
 };
 
 #endif

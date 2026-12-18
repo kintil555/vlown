@@ -37,9 +37,6 @@ public final class MeshFlags {
 	 * The shader turns this into an exact per-pixel distance to the block sides.
 	 */
 	public static int shoreNeighbors(BlockAndTintGetter level, BlockPos pos) {
-		if (!Config.get().foam) {
-			return 0;
-		}
 		BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
 		int bits = 0;
 		for (int i = 0; i < NEIGHBORS.length; i++) {

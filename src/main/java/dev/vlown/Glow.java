@@ -13,12 +13,10 @@ import net.minecraft.resources.Identifier;
  */
 public final class Glow {
 	public static final int MAX = 64;
-	/** Cells per side of the atlas grid that tells a shader which entries to test. */
-	private static final int GRID = 8;
 	public static final int SIZE = 16;
 	private static final int WORDS = SIZE * SIZE / 32;
 	/** Info, then per entry: atlas rect, settings, two mask vectors. */
-	static final int UBO_VEC4S = 1 + MAX * 4 + GRID * GRID;
+	static final int UBO_VEC4S = 1 + MAX * 4;
 
 	public String texture;
 	public int[] mask = new int[WORDS];
@@ -125,19 +123,6 @@ public final class Glow {
 			int[] m = entries[i] != null ? entries[i].mask : new int[WORDS];
 			builder.putIVec4(m[0], m[1], m[2], m[3]);
 			builder.putIVec4(m[4], m[5], m[6], m[7]);
-		}
-		// One bit per entry whose rect overlaps the cell, so a fragment only tests the textures near it.
-		for (int y = 0; y < GRID; y++) {
-			for (int x = 0; x < GRID; x++) {
-				long bits = 0L;
-				for (int i = 0; i < count; i++) {
-					TextureAtlasSprite s = sprites[i];
-					if (s.getU0() * GRID < x + 1 && s.getU1() * GRID > x && s.getV0() * GRID < y + 1 && s.getV1() * GRID > y) {
-						bits |= 1L << i;
-					}
-				}
-				builder.putIVec4((int) bits, (int) (bits >>> 32), 0, 0);
-			}
 		}
 	}
 }
