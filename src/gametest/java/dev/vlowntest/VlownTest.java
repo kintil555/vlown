@@ -22,6 +22,11 @@ public class VlownTest implements FabricClientGameTest {
 					"execute at @p run summon minecraft:zombie ~-1 ~ ~2.6 {NoAI:1b,Rotation:[200f,0f]}");
 			context.waitTicks(60);
 			context.takeScreenshot("snow_mobs");
+			run(world, "kill @e[type=zombie]",
+					"execute at @p run fillbiome ~-32 ~-4 ~-32 ~32 ~20 ~32 minecraft:snowy_plains",
+					"weather rain", "execute at @p run tp @p ~ ~ ~ 0 -10");
+			context.waitTicks(160);
+			context.takeScreenshot("snow_weather");
 		}
 	}
 }
