@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(LivingEntityRenderState.class)
 abstract class LivingEntityRenderStateMixin implements SnowCarrier {
 	private int vlown$snow = -1;
+	private boolean vlown$stick;
 
 	@Override
 	public int vlown$getSnow() {
@@ -16,5 +17,15 @@ abstract class LivingEntityRenderStateMixin implements SnowCarrier {
 	@Override
 	public void vlown$setSnow(int tint) {
 		vlown$snow = tint;
+	}
+
+	@Override
+	public boolean vlown$isStick() {
+		return vlown$stick;
+	}
+
+	@Override
+	public void vlown$setStick(boolean stick) {
+		vlown$stick = stick;
 	}
 }

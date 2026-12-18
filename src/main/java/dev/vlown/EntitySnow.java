@@ -18,8 +18,11 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Snow on living entities. The feet pick up snow while the entity walks on snow and lose it again some seconds after
  * it has left the snow; the body gets a thin dusting in a snowstorm and in powder snow. The amounts are sent to the
- * entity shader in the model tint (alpha 254, red and green = height of the ground relative to the camera,
- * blue = feet and body in sixteen steps each), which the shader decodes in entity.vsh.
+ * entity shader in the model tint, which the shader decodes in entity.vsh:
+ * alpha = 192 + stickman flag (32) + lagged head pitch (0..30, 31 = none), red and green = height of the ground
+ * relative to the camera (14 bits, 1/128 block, 64 blocks either way), blue = feet and body in sixteen steps each.
+ * The head pitch lags behind the real one at a fixed speed, so snow settles on a face that looks up one texel at a
+ * time and melts off one texel at a time when the head tilts down again.
  */
 public final class EntitySnow {
 	private static final Map<Integer, Track> TRACKS = new HashMap<>();
@@ -28,6 +31,9 @@ public final class EntitySnow {
 	private static final float BODY_RISE_STORM = 0.15F;
 	private static final float BODY_RISE_POWDER = 2.0F;
 	private static final float BODY_FADE = 0.1F;
+	/** Degrees per second the snow follows the head pitch. */
+	private static final float PITCH_RATE = 28.0F;
+	private static final int NO_LAG = 31;
 	private static ClientLevel lastLevel;
 
 	private EntitySnow() {
@@ -36,6 +42,8 @@ public final class EntitySnow {
 	private static final class Track {
 		float feet;
 		float body;
+		float pitch;
+		boolean pitchSet;
 		long last;
 	}
 
@@ -45,24 +53,70 @@ public final class EntitySnow {
 				|| entity instanceof SnowGolem;
 	}
 
-	/** The tint for this entity this frame, or -1 when it carries no snow. */
-	public static int tint(LivingEntity entity, double cameraY, float partialTick) {
-		if (!Config.get().entitySnow || !(entity.level() instanceof ClientLevel level) || isFrostMob(entity)) {
+	/**
+	 * The tint for this entity this frame, or -1 when it carries nothing. stick marks the stickman model, avatar
+	 * entities with an upright body get the lagged head pitch.
+	 */
+	public static int tint(LivingEntity entity, double cameraY, float partialTick, boolean stick, boolean avatar,
+			float headPitch, boolean upright) {
+		if (!(entity.level() instanceof ClientLevel level)) {
 			return -1;
 		}
-		if (level != lastLevel) {
-			lastLevel = level;
-			TRACKS.clear();
+		float feetAmount = 0.0F;
+		float bodyAmount = 0.0F;
+		int lag = NO_LAG;
+		if (Config.get().entitySnow && !isFrostMob(entity)) {
+			if (level != lastLevel) {
+				lastLevel = level;
+				TRACKS.clear();
+			}
+			long now = System.nanoTime();
+			Track track = TRACKS.computeIfAbsent(entity.getId(), id -> {
+				Track t = new Track();
+				t.last = now;
+				return t;
+			});
+			float dt = Math.clamp((now - track.last) / 1.0e9F, 0.0F, 0.1F);
+			track.last = now;
+			updateAmounts(entity, level, track, dt);
+			if (avatar && upright) {
+				if (!track.pitchSet) {
+					track.pitch = headPitch;
+					track.pitchSet = true;
+				}
+				float step = PITCH_RATE * dt;
+				track.pitch += Math.clamp(headPitch - track.pitch, -step, step);
+				lag = Math.round((Math.clamp(track.pitch, -90.0F, 90.0F) + 90.0F) / 180.0F * 30.0F);
+			} else {
+				track.pitchSet = false;
+			}
+			if (TRACKS.size() > 256) {
+				Iterator<Track> it = TRACKS.values().iterator();
+				while (it.hasNext()) {
+					if (now - it.next().last > 10_000_000_000L) {
+						it.remove();
+					}
+				}
+			}
+			feetAmount = track.feet;
+			bodyAmount = track.body;
 		}
-		long now = System.nanoTime();
-		Track track = TRACKS.computeIfAbsent(entity.getId(), id -> {
-			Track t = new Track();
-			t.last = now;
-			return t;
-		});
-		float dt = Math.clamp((now - track.last) / 1.0e9F, 0.0F, 0.1F);
-		track.last = now;
+		int feet = Math.round(feetAmount * 15.0F);
+		int body = Math.round(bodyAmount * 15.0F);
+		if (feet == 0 && body == 0 && !stick) {
+			return -1;
+		}
+		if (stick && lag == NO_LAG) {
+			lag = 15;
+		}
+		double relY = Mth.lerp(partialTick, entity.yOld, entity.getY()) - cameraY;
+		int u = Math.clamp((int) Math.round((relY + 64.0) * 128.0), 0, 16383);
+		int alpha = 192 + (stick ? 32 : 0) + lag;
+		return alpha << 24 | (u >> 8) << 16 | (u & 255) << 8 | feet << 4 | body;
+	}
 
+	/** Grows and melts the snow on the feet and the body. */
+	private static void updateAmounts(LivingEntity entity, ClientLevel level, Track track, float dt) {
 		BlockPos feetPos = entity.blockPosition();
 		BlockState atFeet = level.getBlockState(feetPos);
 		BlockState below = level.getBlockState(feetPos.below());
@@ -98,23 +152,5 @@ public final class EntitySnow {
 		}
 		track.feet = Math.clamp(track.feet, 0.0F, 1.0F);
 		track.body = Math.clamp(track.body, 0.0F, 1.0F);
-
-		if (TRACKS.size() > 256) {
-			Iterator<Track> it = TRACKS.values().iterator();
-			while (it.hasNext()) {
-				if (now - it.next().last > 10_000_000_000L) {
-					it.remove();
-				}
-			}
-		}
-
-		int feet = Math.round(track.feet * 15.0F);
-		int body = Math.round(track.body * 15.0F);
-		if (feet == 0 && body == 0) {
-			return -1;
-		}
-		double relY = Mth.lerp(partialTick, entity.yOld, entity.getY()) - cameraY;
-		int u = Math.clamp((int) Math.round((relY + 256.0) * 128.0), 0, 65535);
-		return 254 << 24 | (u >> 8) << 16 | (u & 255) << 8 | feet << 4 | body;
 	}
 }

@@ -46,6 +46,9 @@ public final class Config {
 	/** Snow on the feet and the body of mobs and players. */
 	public volatile boolean entitySnow = true;
 
+	/** Players are drawn as a procedural pixel stickman. */
+	public volatile boolean stickman = true;
+
 	public volatile boolean gusts = true;
 	public volatile int gustCount = 8;
 	public volatile int gustLength = 5;

@@ -47,17 +47,24 @@ layout(location = 6) out vec2 texCoord0;
 layout(location = 8) flat out vec4 vlownSnow;
 // x = height of the vertex relative to the camera, y = world up part of the normal.
 layout(location = 9) out vec2 vlownGeo;
+// x = 1 when the player is drawn as a stickman, y = lagged head pitch in radians, z = 1 when the head pitch is sent.
+layout(location = 10) flat out vec3 vlownHead;
 #ifdef GLINT
 layout(location = 7) out vec2 texCoordGlint;
 #endif
 
 void main() {
-    // The renderer sends the snow of an entity in the model tint: alpha 254, then the ground height and the two amounts.
+    // The renderer sends the snow of an entity in the model tint: alpha 192 + stickman flag (32) + lagged head pitch
+    // (0..30, 31 = none), then the ground height (14 bits, red below 64) and the two amounts.
     vec4 col = Color;
     vlownSnow = vec4(0.0);
-    if (abs(Color.a - 254.0 / 255.0) < 0.0012) {
-        ivec3 b = ivec3(Color.rgb * 255.0 + 0.5);
-        vlownSnow = vec4(float(b.z >> 4) / 15.0, float(b.z & 15) / 15.0, float((b.x << 8) | b.y) / 128.0 - 256.0, 1.0);
+    vlownHead = vec3(0.0);
+    ivec4 cb = ivec4(Color * 255.0 + 0.5);
+    if (cb.a >= 192 && cb.a <= 254 && cb.r < 64) {
+        int payload = cb.a - 192;
+        int lag = payload & 31;
+        vlownSnow = vec4(float(cb.b >> 4) / 15.0, float(cb.b & 15) / 15.0, float((cb.r << 8) | cb.g) / 128.0 - 64.0, 1.0);
+        vlownHead = vec3(payload >= 32 ? 1.0 : 0.0, lag < 31 ? radians(float(lag) / 30.0 * 180.0 - 90.0) : 0.0, lag < 31 ? 1.0 : 0.0);
         col = vec4(1.0);
     }
     vlownGeo = vec2(Position.y, Normal.y);
