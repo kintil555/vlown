@@ -172,23 +172,22 @@ public final class FallingLeaves {
 		return new Vec3((RANDOM.nextDouble() - 0.5) * 0.5, 0.8 + RANDOM.nextDouble() * 0.6, side * 0.145);
 	}
 
-	/** World position of a model-space spot: it turns with the body, or with the head around the neck. */
+	/**
+	 * World position of a model-space spot: it turns with the body, or with the head around the neck. Sneaking is
+	 * the vanilla pose: the body leans forward by 0.5 rad around the shoulders, which sit lower (body.y 3.2), the neck
+	 * sits lower too (head.y 4.2) and the whole model is moved down 0.125 (heights in blocks at scale 0.9375).
+	 */
 	public static Vec3 worldPosition(Player player, Vec3 spot, boolean head) {
 		Vec3 feet = player.position();
+		boolean sneak = player.isCrouching();
+		double pivot = head ? (sneak ? 1.035 : 1.4) : (sneak ? 1.094 : 1.4);
+		// Lean around the pivot: the head by its pitch (positive looks down), the body by the sneak lean.
+		float lean = head ? player.getXRot() * Mth.DEG_TO_RAD : (sneak ? 0.5F : 0.0F);
+		double ny = spot.y - 1.4;
+		double y = pivot + ny * Mth.cos(lean) - spot.z * Mth.sin(lean);
+		double z = ny * Mth.sin(lean) + spot.z * Mth.cos(lean);
 		double x = spot.x;
-		double y = spot.y;
-		double z = spot.z;
-		float yaw = player.yBodyRot;
-		if (head) {
-			// Turn around the neck: pitch (positive looks down) first, then the head's yaw.
-			double ny = y - 1.4;
-			float pitch = player.getXRot() * Mth.DEG_TO_RAD;
-			double py = ny * Mth.cos(pitch) - z * Mth.sin(pitch);
-			double pz = ny * Mth.sin(pitch) + z * Mth.cos(pitch);
-			y = 1.4 + py;
-			z = pz;
-			yaw = player.getYHeadRot();
-		}
+		float yaw = head ? player.getYHeadRot() : player.yBodyRot;
 		float rad = yaw * Mth.DEG_TO_RAD;
 		double sin = Mth.sin(rad);
 		double cos = Mth.cos(rad);
