@@ -24,7 +24,7 @@ public class VlownTest implements FabricClientGameTest {
 			context.waitTicks(60);
 			context.takeScreenshot("snow_mobs");
 			run(world, "kill @e[type=husk]",
-					"execute at @p run fillbiome ~-14 ~-6 ~-14 ~14 ~14 ~14 minecraft:snowy_plains",
+					"execute at @p run fillbiome ~-14 ~-2 ~-14 ~14 ~14 ~14 minecraft:snowy_plains",
 					"weather rain", "execute at @p run tp @p ~ ~ ~ 0 -10");
 			context.waitTicks(160);
 			context.takeScreenshot("snow_weather");
