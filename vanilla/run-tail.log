@@ -14,52 +14,52 @@
   			^
     symbol:   class ColorProvider
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:44: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:45: error: cannot find symbol
   	private void vlown$direction(ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter,
   	                             ^
     symbol:   class ModelQuadViewMutable
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:44: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:45: error: cannot find symbol
   	private void vlown$direction(ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter,
   	                                                        ^
     symbol:   class LevelSlice
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:44: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:45: error: cannot find symbol
   	private void vlown$direction(ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter,
   	                                                                                        ^
     symbol:   class LightPipeline
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:45: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:46: error: cannot find symbol
   			Direction direction, ModelQuadFacing facing, float brightness, ColorProvider<FluidState> colorProvider,
   			                     ^
     symbol:   class ModelQuadFacing
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:45: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:46: error: cannot find symbol
   			Direction direction, ModelQuadFacing facing, float brightness, ColorProvider<FluidState> colorProvider,
   			                                                               ^
     symbol:   class ColorProvider
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:51: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:52: error: cannot find symbol
   	private void vlown$markTopFace(ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material,
   	                               ^
     symbol:   class ChunkModelBuilder
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:51: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:52: error: cannot find symbol
   	private void vlown$markTopFace(ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material,
   	                                                          ^
     symbol:   class TranslucentGeometryCollector
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:51: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:52: error: cannot find symbol
   	private void vlown$markTopFace(ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material,
   	                                                                                                  ^
     symbol:   class Material
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:52: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:53: error: cannot find symbol
   			BlockPos offset, ModelQuadView quad, ModelQuadFacing facing, boolean flip, CallbackInfo ci) {
   			                 ^
     symbol:   class ModelQuadView
     location: class DefaultFluidRendererMixin
-  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:52: error: cannot find symbol
+  /home/runner/work/vlown/vlown/src/main/java/dev/vlown/sodium/mixin/DefaultFluidRendererMixin.java:53: error: cannot find symbol
   			BlockPos offset, ModelQuadView quad, ModelQuadFacing facing, boolean flip, CallbackInfo ci) {
   			                                     ^
     symbol:   class ModelQuadFacing
@@ -146,5 +146,5 @@
 > Check your code and dependencies to fix the compilation error(s)
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 
-BUILD FAILED in 24s
+BUILD FAILED in 23s
 1 actionable task: 1 executed
