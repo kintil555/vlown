@@ -48,6 +48,8 @@ public final class GroundFog {
 	private static double lastStampX;
 	private static double lastStampZ;
 
+	/** The camera's player has their eyes in water: there is no fog in the sea. */
+	private static boolean underwater;
 	private static double groundY;
 	private static boolean groundKnown;
 	private static double prevX;
@@ -87,6 +89,7 @@ public final class GroundFog {
 	/** Client tick, after the biome has been eased. */
 	static void tick(Minecraft mc, ClientLevel level, LocalPlayer player) {
 		Config config = Config.get();
+		underwater = player.isUnderWater();
 		float surfaceAmount = config.groundFog ? BiomeAtmosphere.fogAmount(1.0F) : 0.0F;
 		boolean cave = config.caveDust && BiomeAtmosphere.caveAmount(1.0F) > Math.max(surfaceAmount, 0.01F);
 		if (!cave && !config.groundFog) {
@@ -110,8 +113,8 @@ public final class GroundFog {
 		playerKnown = true;
 
 		// The layer lies on the ground the player stands on and follows it slowly, so hills rise out of the fog.
-		// It only follows while the player touches the ground or water: flying or jumping leaves the fog where it is.
-		boolean grounded = player.onGround() || player.isInWater();
+		// It only follows while the player stands on the ground: flying, jumping or swimming leaves the fog where it is.
+		boolean grounded = player.onGround();
 		if (!groundKnown) {
 			groundY = player.getY();
 			groundKnown = true;
@@ -165,12 +168,22 @@ public final class GroundFog {
 				CELL_HEIGHT[k] = caveFloor(level, pos, x + cell / 2, z + cell / 2, ref);
 				continue;
 			}
-			int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 2);
-			h = Math.min(h, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 6, z + 2));
-			h = Math.min(h, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 6));
-			h = Math.min(h, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 6, z + 6));
+			int h = columnTop(level, x + 2, z + 2);
+			h = Math.min(h, columnTop(level, x + 6, z + 2));
+			h = Math.min(h, columnTop(level, x + 2, z + 6));
+			h = Math.min(h, columnTop(level, x + 6, z + 6));
 			CELL_HEIGHT[k] = h;
 		}
+	}
+
+	/**
+	 * Top of the ground in a column. Under water there is no fog: the layer is sunk well below the sea floor there, so
+	 * it never shows in the sea or on the water, and ramps down towards the shore through the interpolation.
+	 */
+	private static int columnTop(ClientLevel level, int x, int z) {
+		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+		int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
+		return top > floor ? floor - 8 : top;
 	}
 
 	/**
@@ -206,7 +219,7 @@ public final class GroundFog {
 		float rimStrength = c.rim ? c.rimStrength * 0.08F : 0.0F;
 		float rimWidth = Mth.lerp((c.rimWidth - 1) / 9.0F, 0.02F, 0.12F);
 		// The fog is part of the world: it only depends on the biome, never on where the camera is.
-		float amount = !groundKnown ? 0.0F
+		float amount = !groundKnown || underwater ? 0.0F
 				: caveMode ? (c.caveDust ? BiomeAtmosphere.caveAmount(partial) : 0.0F)
 				: (c.groundFog ? BiomeAtmosphere.fogAmount(partial) : 0.0F);
 		int base = Mth.floor(camY) - 128;
