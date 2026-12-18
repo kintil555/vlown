@@ -65,7 +65,7 @@ float vlownFogDensity(vec2 wp, float height, float t, vec3 part) {
         + vlownPNoise((q + offB + lift * 1.7) * (0.125 * fm) + vec2(31.0, 17.0), 128 * m) * 0.3
         + vlownPNoise((q + offC - lift) * (0.25 * fm) + vec2(7.0, 53.0), 256 * m) * 0.2;
     float thr = VlownFog0.w;
-    float density = smoothstep(thr - 0.22, thr + 0.22, base);
+    float density = smoothstep(thr - 0.3, thr + 0.3, base);
     return density * (1.0 - part.z * 0.9) * (0.35 + 0.65 * base);
 }
 
@@ -128,6 +128,8 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel, float emitter) {
     // Film-grain jitter, so the steps leave no layers.
     float jitter = vlownScatter(gl_FragCoord.xy);
     float tau = 0.0;
+    // Density-weighted height inside the layer: 0 = base, 1 = billowing top.
+    float top = 0.0;
     for (int k = 0; k < FOG_STEPS; k++) {
         float s = mix(t0, t1, (float(k) + jitter) / float(FOG_STEPS));
         vec3 p = rel * s;
@@ -142,7 +144,9 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel, float emitter) {
         // Thick on the ground, with billowing tops that rise higher where the fog is dense.
         float v = 1.0 - smoothstep(0.0, 0.45 + 0.75 * d, max(h, 0.0));
         tau += d * v;
+        top += d * v * clamp(h, 0.0, 1.0);
     }
+    float topFrac = top / max(tau, 0.0001);
     // At least a couple of blocks of fog, so the fog on the ground right next to the player shows as well and
     // does not depend on whether the view is down (short ray) or towards the horizon (long ray).
     float path = max((t1 - t0) * len, 2.5);
@@ -156,5 +160,13 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel, float emitter) {
     float cell = max(VlownParams.x, 1.0);
     float dithered = floor(alpha * DITHER_STEPS + vlownBayer4(gl_FragCoord.xy / cell)) / DITHER_STEPS;
     alpha = mix(dithered, alpha * 0.4, emitter);
-    return mix(rgb, VlownFog1.rgb, alpha);
+    // Shading: the base of the layer is a little darker and bluer, the tops catch more light, and looking towards the
+    // sun the fog scatters it forward (soft warm glow). Nothing of this in caves.
+    vec3 fogColor = VlownFog1.rgb * mix(vec3(0.82, 0.88, 0.97), vec3(1.06), smoothstep(0.0, 0.8, topFrac));
+    if (VlownFog3.y < 0.5) {
+        float towardsSun = max(dot(rel / len, normalize(VlownSun.xyz)), 0.0);
+        float scatter = pow(towardsSun, 6.0) * VlownSun.w * (1.0 - exp(-tau * 1.5));
+        fogColor += vec3(1.0, 0.86, 0.62) * scatter * 0.35;
+    }
+    return mix(rgb, fogColor, alpha);
 }
