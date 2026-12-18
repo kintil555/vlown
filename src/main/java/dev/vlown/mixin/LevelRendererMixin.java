@@ -26,6 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
 	private static final Identifier RIM_CHAIN = Identifier.fromNamespaceAndPath("vlown", "rim");
+	private static final Identifier STICK_CHAIN = Identifier.fromNamespaceAndPath("vlown", "stick");
 	private static final Identifier BLOOM_CHAIN = Identifier.fromNamespaceAndPath("vlown", "bloom");
 
 	@Shadow
@@ -61,6 +62,10 @@ abstract class LevelRendererMixin {
 	private void vlown$postEffects(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState,
 			GpuBufferSlice fogBuffer, boolean consistentDepthRequired, CallbackInfo ci, @Local FrameGraphBuilder frame) {
 		Config c = Config.get();
+		// First: it turns the key coloured stickman into pixels, before rim and bloom can touch the key colour.
+		if (c.stickman) {
+			vlown$post(STICK_CHAIN, frame);
+		}
 		if (c.rim) {
 			vlown$post(RIM_CHAIN, frame);
 		}

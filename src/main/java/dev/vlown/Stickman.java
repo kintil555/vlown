@@ -3,6 +3,8 @@ package dev.vlown;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -15,9 +17,9 @@ import net.minecraft.core.Direction;
  * The player model for stickman mode: a procedural voxel sprite. StickVoxels cuts a smooth shape (round head, spine,
  * shoulder bar, hip bar and four sticks) into 1 texel cells, and every cell is a 1x1x1 cube here, with only its
  * outward faces. The bones keep the names, pivots and arm and leg centres of the vanilla player model, so every
- * animation, held item and head item still lines up. The colour of a cube is not read from the skin: its texture
- * offset is (8 * palette index, row), and entity.fsh paints the palette index from the texel column. Change the
- * palette only in entity.fsh (VLOWN_STICK_RAMP).
+ * animation, held item and head item still lines up. The model is only the smooth shape: entity.fsh draws it as a
+ * flat key colour (class from the texel column) and the screen-space pass post/stick.fsh turns that into the pixel
+ * grid of the screen with highlight, shade and outline. Change the palette only in post/stick.fsh.
  */
 public final class Stickman {
 	private static PlayerModel model;
@@ -31,6 +33,29 @@ public final class Stickman {
 			model = new PlayerModel(layer().bakeRoot(), false);
 		}
 		return model;
+	}
+
+	/** The player is about this many screen cells tall: a limb is two cells wide, as in the hires-to-pixel sprites. */
+	private static final float CELLS_TALL = 30.0F;
+
+	/**
+	 * Size of one pixel of the stickman in framebuffer pixels, a whole number so the grid never swims (0 = off). It
+	 * follows the distance of the camera to the player, held between 3 and 24 blocks so the first person arm keeps a
+	 * sane size, and is read by post/stick.fsh from VlownFog3.w.
+	 */
+	public static float cell() {
+		if (!Config.get().stickman) {
+			return 0.0F;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		Camera camera = mc.getEntityRenderDispatcher().camera;
+		if (camera == null || !camera.isInitialized()) {
+			return 0.0F;
+		}
+		double distance = camera.entity() == null ? 4.0 : camera.position().distanceTo(camera.entity().position());
+		distance = Math.max(3.0, Math.min(24.0, distance));
+		double pixelsPerBlock = mc.getWindow().getHeight() / (2.0 * distance * Math.tan(Math.toRadians(camera.getFov()) / 2.0));
+		return Math.max(1, Math.min(16, Math.round((float) (1.8 * pixelsPerBlock / CELLS_TALL))));
 	}
 
 	private static CubeListBuilder cubes(int bone) {

@@ -33,7 +33,8 @@ layout(std140) uniform Globals {
     // Vlown ground fog: xy = camera block x and z wrapped to 1024. zw = rim light: strength (0 = off) and the width of the rim (post effect).
     vec4 VlownFog2;
     // Vlown ground fog: x = 1 / size of a height grid cell in blocks (0.125 on the surface, 0.5 in caves), y = 1 in caves,
-    // z = noise frequency factor (1 on the surface, 2 in caves).
+    // z = noise frequency factor (1 on the surface, 2 in caves),
+    // w = size of a stickman pixel in framebuffer pixels (0 = off, post effect vlown:stick).
     vec4 VlownFog3;
     // Vlown ground fog: xy = wrapped x and z of a disturbance (the player, then the trail behind), z = its age 0..1
     // (above 1 = unused).

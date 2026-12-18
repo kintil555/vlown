@@ -11,6 +11,9 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,6 +55,19 @@ abstract class LivingEntityRendererMixin {
 		SnowCarrier carrier = (SnowCarrier) (Object) state;
 		carrier.vlown$setSnow(tint);
 		carrier.vlown$setStick(stick && camera != null);
+	}
+
+	@Shadow
+	public abstract Identifier getTextureLocation(LivingEntityRenderState state);
+
+	/** The stickman is drawn opaque: its key colour must reach the screen unblended for the pixel pass. */
+	@Inject(method = "getRenderType", at = @At("RETURN"), cancellable = true)
+	private void vlown$stickOpaque(LivingEntityRenderState state, boolean visible, boolean forceTransparent, boolean glowing,
+			CallbackInfoReturnable<RenderType> cir) {
+		if (visible && !forceTransparent && cir.getReturnValue() != null && ((SnowCarrier) (Object) state).vlown$isStick()
+				&& (Object) this instanceof AvatarRenderer<?>) {
+			cir.setReturnValue(RenderTypes.entityCutout(getTextureLocation(state)));
+		}
 	}
 
 	@Inject(method = "getModelTint", at = @At("RETURN"), cancellable = true)

@@ -116,17 +116,6 @@ bool vlownCubeFace(ivec2 r, ivec3 s, out int face, out ivec2 local, out ivec2 si
     return true;
 }
 
-// Ink ramp of the sprite, dark outline to light edge, with the warm hue shifted a little cooler in the shadows.
-const vec3 VLOWN_STICK_RAMP[5] = vec3[5](vec3(0.157, 0.078, 0.039), vec3(0.549, 0.243, 0.071), vec3(0.839, 0.392, 0.055),
-        vec3(0.933, 0.478, 0.110), vec3(1.0, 0.698, 0.353));
-
-// Colour of this texel of the stickman model (StickVoxels.java, Stickman.java). Every voxel is a 1x1x1 cube whose texture
-// offset is (8 * palette index, row), so the palette index is the texel column divided by 8, rounded, which also
-// holds when a sample lands one texel off at the edge of a face.
-vec4 vlownStickman(ivec2 t) {
-    return vec4(VLOWN_STICK_RAMP[clamp((t.x + 2) >> 3, 0, 4)], 1.0);
-}
-
 // Snow on an entity, one texel of its texture at a time. Two layers: fresh powder (white, soft blue shadow) on top
 // and on the outer clumps, and old snow that melted, dripped down and froze again (hard, blue ice) on the sides, low
 // down and in vertical drip streaks. A darker rim around every clump gives thickness, frost creeps onto the skin.
@@ -235,11 +224,15 @@ void main() {
 
     // Player drawn as a stickman: the sprite colours replace the skin.
     if (vlownHead.x > 0.5) {
-        vec4 stick = vlownStickman(ivec2(floor(texCoord0 * 64.0)));
-        if (stick.a < 0.5) {
-            discard;
-        }
-        color = stick;
+        // Flat key colour for the screen-space pass vlown:stick (post/stick.fsh): red and blue full, green 0 on the
+        // front, 0.2 on the far side limbs. The pass turns it into the pixel grid of the screen.
+        int stickClass = clamp((ivec2(floor(texCoord0 * 64.0)).x + 2) >> 3, 0, 4);
+        #ifndef OIT_ALPHA_ONLY
+        fragColor = vec4(1.0, stickClass <= 1 ? 0.2 : 0.0, 1.0, 1.0);
+        return;
+        #else
+        color = vec4(1.0);
+        #endif
     }
 
     #ifdef OIT_ADDITIVE

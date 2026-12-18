@@ -230,7 +230,7 @@ public final class GroundFog {
 			builder.putVec4(0.0F, 0.0F, 0.0F, 1.0F);
 			builder.putVec4(0.0F, 0.0F, 0.0F, 0.0F);
 			builder.putVec4(0.0F, 0.0F, rimStrength, rimWidth);
-			builder.putVec4(1.0F / CELL, 0.0F, 1.0F, 0.0F);
+			builder.putVec4(1.0F / CELL, 0.0F, 1.0F, Stickman.cell());
 			for (int i = 0; i < STAMPS; i++) {
 				builder.putVec4(0.0F, 0.0F, 2.0F, 0.0F);
 			}
@@ -252,7 +252,7 @@ public final class GroundFog {
 		// w = world height that byte 0 of the height grid stands for.
 		builder.putVec4(COLOR[0], COLOR[1], COLOR[2], (float) base);
 		builder.putVec4(wrap(camX), wrap(camZ), rimStrength, rimWidth);
-		builder.putVec4(1.0F / cell, caveMode ? 1.0F : 0.0F, caveMode ? 2.0F : 1.0F, 0.0F);
+		builder.putVec4(1.0F / cell, caveMode ? 1.0F : 0.0F, caveMode ? 2.0F : 1.0F, Stickman.cell());
 
 		builder.putVec4(wrap(Mth.lerp(partial, prevX, curX)), wrap(Mth.lerp(partial, prevZ, curZ)), 0.0F, 1.0F);
 		double now = now();

@@ -6,12 +6,11 @@ import java.util.List;
 /**
  * Procedural stickman as voxels, made the way "hires to pixel" sprites are made: the character is a smooth signed
  * distance field (a sphere for the head, capsules for spine, bars and limbs), cut into 1 texel (1/16 block) cells, and
- * a cell becomes a voxel when at least half of it is covered. Shading comes from the surface normal of the smooth
- * shape with an ordered dither, so the pixelated model keeps a round look. Pure maths, no Minecraft classes.
+ * a cell becomes a voxel when at least half of it is covered. Colour and shading are not made here: the screen-space
+ * pass post/stick.fsh turns the rendered model into the pixel grid of the screen. Pure maths, no Minecraft classes.
  *
  * Every bone keeps the pivot and limb centre of the vanilla player model; coordinates are model pixels, y down.
- * The palette index of a voxel is the first of the ramp in entity.fsh (VLOWN_STICK_RAMP): 0 is ink, 1 to 4 go from
- * shade to light.
+ * The palette index of a voxel is only its class (BACK or FRONT).
  */
 public final class StickVoxels {
 	public static final int HEAD = 0;
@@ -30,6 +29,10 @@ public final class StickVoxels {
 	public static final int NORTH = 16;
 	public static final int SOUTH = 32;
 
+	/** Class of a voxel, read by entity.fsh from the texel column: far side limbs (left) and the rest. The screen-space pass vlown:stick does all colouring. */
+	public static final int BACK = 1;
+	public static final int FRONT = 3;
+
 	/** Texture block of a voxel is 8 texels wide per palette index, and this many rows deep. */
 	public static final int BLOCK_ROWS = 32;
 
@@ -41,7 +44,6 @@ public final class StickVoxels {
 	}
 
 	private static final int SUB = 4;
-	private static final float[] BAYER = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
 
 	private interface Sdf {
 		float at(float x, float y, float z);
@@ -107,20 +109,6 @@ public final class StickVoxels {
 		}
 
 		boolean back = bone == LEFT_ARM || bone == LEFT_LEG;
-		boolean limb = bone >= RIGHT_ARM;
-		int lastRow = Integer.MIN_VALUE;
-		if (limb) {
-			for (int z = 0; z < sz; z++) {
-				for (int y = 0; y < sy; y++) {
-					for (int x = 0; x < sx; x++) {
-						if (solid[(z * sy + y) * sx + x]) {
-							lastRow = Math.max(lastRow, b[1] + y);
-						}
-					}
-				}
-			}
-		}
-
 		int[] used = new int[5];
 		List<Voxel> out = new ArrayList<>();
 		for (int z = 0; z < sz; z++) {
@@ -142,7 +130,7 @@ public final class StickVoxels {
 					int wx = b[0] + x;
 					int wy = b[1] + y;
 					int wz = b[2] + z;
-					int index = paletteIndex(bone, shape, wx, wy, wz, back, limb && wy == lastRow);
+					int index = back ? BACK : FRONT;
 					int row = used[index]++ % BLOCK_ROWS;
 					out.add(new Voxel(wx, wy, wz, index, faces, index * 8, row * 2));
 				}
@@ -167,29 +155,5 @@ public final class StickVoxels {
 			}
 		}
 		return inside / (float) (SUB * SUB * SUB);
-	}
-
-	private static int paletteIndex(int bone, Sdf shape, int x, int y, int z, boolean back, boolean tip) {
-		// Hand and foot: ink at the tip of each limb.
-		if (tip) {
-			return 0;
-		}
-		float cx = x + 0.5F;
-		float cy = y + 0.5F;
-		float cz = z + 0.5F;
-		float e = 0.5F;
-		float nx = shape.at(cx + e, cy, cz) - shape.at(cx - e, cy, cz);
-		float ny = shape.at(cx, cy + e, cz) - shape.at(cx, cy - e, cz);
-		float nz = shape.at(cx, cy, cz + e) - shape.at(cx, cy, cz - e);
-		float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-		if (len < 1.0E-4F) {
-			len = 1.0F;
-		}
-		// Light from above (-y), a little from the front (-z) and the model's +x side.
-		float dot = (nx * 0.30F + ny * -0.80F + nz * -0.52F) / len;
-		float tone = 2.7F + 1.7F * dot - (back ? 0.8F : 0.0F);
-		// Ordered dither on the head only: a stick two cells wide would turn into stripes.
-		float dither = bone == HEAD ? (BAYER[((y & 3) << 2) | ((x + 2 * z) & 3)] + 0.5F) / 16.0F : 0.5F;
-		return Math.max(1, Math.min(4, (int) Math.floor(tone + dither)));
 	}
 }
