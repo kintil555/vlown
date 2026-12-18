@@ -48,5 +48,5 @@ dependencies {
 	runtimeOnly "maven.modrinth:sodium:${project.sodium_version}"
 }
 if (project.hasProperty("noSodium")) {
-	configurations.all { if (it.name != "compileClasspath") it.exclude group: "maven.modrinth" }
+	configurations.all { if (it.name.toLowerCase().contains("runtime")) it.exclude group: "maven.modrinth" }
 }
