@@ -280,21 +280,20 @@ vec4 vlownWater(vec4 color, vec4 texel, vec3 tint, uint flags, uint data, vec2 f
         }
     }
 
-    // Flowing water: fat cartoon foam drops with thin tails slide downstream, each with a light blue rim.
+    // Flowing water: streaky noise foam that slides downstream, in the same style as the shore foam: a hard cutout
+    // in the screen-space Bayer pattern, with a sparse light blue wash around it. The noise is stretched along the flow.
     if (code != 0u && VlownParams.y > 0.0) {
-        vec2 g = vec2(dot(worldPos, dir) - time * 0.9, dot(worldPos, vec2(-dir.y, dir.x)) * 2.0);
-        int row = int(floor(g.y));
-        g.x += vlownHash(ivec2(row, 7));
-        if (vlownHash(ivec2(int(floor(g.x)), row)) < 0.65) {
-            vec2 p = fract(g) - 0.5;
-            p.y *= 0.5;
-            float along = clamp(p.x, -0.33, 0.22);
-            float d = length(vec2(p.x - along, p.y)) - mix(0.015, 0.12, (along + 0.33) / 0.55);
-            if (d < 0.0) {
-                color = vec4(vlownFoamColor(tint, light), 0.95);
-            } else if (d < 0.04) {
-                color = vec4(vlownWashColor(tint, light), max(color.a, 0.9));
-            }
+        float u = dot(worldPos, dir) - time * 0.9;
+        float v = dot(worldPos, vec2(-dir.y, dir.x));
+        float streak = vlownNoise(vec2(u * 0.9, v * 3.5)) * 0.6 + vlownNoise(vec2(u * 2.1 + 9.0, v * 7.5 + 3.0)) * 0.4;
+        // A slower patchy mask: the streaks come in bursts with calm water between them.
+        float burst = vlownNoise(vec2(u * 0.35 + 4.0, v * 1.3));
+        float density = smoothstep(0.54, 0.72, streak) * smoothstep(0.32, 0.58, burst) * 0.95;
+        float washDensity = smoothstep(0.42, 0.54, streak) * smoothstep(0.25, 0.5, burst) * 0.18;
+        if (step(threshold, density) > 0.5) {
+            color = vec4(vlownFoamColor(tint, light), 0.95);
+        } else if (step(vlownScatter(gl_FragCoord.xy / cell), washDensity) > 0.5) {
+            color = vec4(vlownWashColor(tint, light), max(color.a, 0.88));
         }
     }
 
