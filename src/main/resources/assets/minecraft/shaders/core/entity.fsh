@@ -54,9 +54,9 @@ float vlownSnowHash(ivec2 p, uint salt) {
     return float(h & 0xFFFFFFu) / 16777216.0;
 }
 
-// Smooth value noise over the texture, so snow forms clumps of several texels instead of single dots.
-float vlownSnowNoise(ivec2 p, int size, uint salt) {
-    vec2 q = (vec2(p) + 0.5) / float(size);
+// Smooth value noise over the texture; size is the cell size in texels per axis, so clumps can be stretched into streaks.
+float vlownSnowNoise(ivec2 p, vec2 size, uint salt) {
+    vec2 q = (vec2(p) + 0.5) / size;
     ivec2 i = ivec2(floor(q));
     vec2 f = fract(q);
     f = f * f * (3.0 - 2.0 * f);
@@ -67,41 +67,58 @@ float vlownSnowNoise(ivec2 p, int size, uint salt) {
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// Snow on an entity, one texel of its texture at a time. Like a frozen mob: solid caps on top, clumps on the sides,
-// ragged boots, a darker rim around every clump and frost on the skin next to it.
+// Snow on an entity, one texel of its texture at a time. Two layers: fresh powder (white, soft blue shadow) on top
+// and on the outer clumps, and old snow that melted, dripped down and froze again (hard, blue ice) on the sides, low
+// down and in vertical drip streaks. A darker rim around every clump gives thickness, frost creeps onto the skin.
 vec3 vlownEntitySnow(vec3 rgb) {
     ivec2 texel = ivec2(floor(texCoord0 * vec2(textureSize(Sampler0, 0))));
     float up = smoothstep(-0.2, 0.9, vlownGeo.y);
-    float clump = vlownSnowNoise(texel, 3, 1u) * 0.8 + vlownSnowHash(texel, 2u) * 0.2;
+    float clump = vlownSnowNoise(texel, vec2(3.0), 1u) * 0.8 + vlownSnowHash(texel, 2u) * 0.2;
 
     // How far inside the snow this texel is; above 0 it is covered.
     float body = vlownSnow.y > 0.0 ? vlownSnow.y * mix(0.36, 1.0, up * up) - clump : -1.0;
     float feet = -1.0;
+    float low = 0.0;
     if (vlownSnow.x > 0.0) {
         // Height above the ground in steps of one texel (1/16 block), so the edge follows the pixel grid.
         float h = floor((vlownGeo.x - vlownSnow.z) * 16.0) / 16.0;
         float reach = (0.10 + 0.34 * vlownSnow.x) * min(1.0, vlownSnow.x * 4.0);
         feet = (reach + (clump - 0.5) * 0.3 - h) * 3.0;
+        // Snow near the ground is trampled and refrozen.
+        low = 1.0 - smoothstep(0.0, 0.28, h);
     }
     float depth = max(body, feet);
 
     if (depth <= 0.0) {
-        // Frost creeping out from the edge of a clump.
-        return depth > -0.14 ? mix(rgb, rgb * vec3(0.75, 0.95, 1.0) + vec3(0.10, 0.17, 0.19), 0.6) : rgb;
+        // Frost creeping out from the edge of a clump, bluer next to old ice.
+        return depth > -0.14 ? mix(rgb, rgb * vec3(0.72, 0.93, 1.0) + vec3(0.08, 0.16, 0.21), 0.6) : rgb;
     }
 
-    // Ramp from a cool blue shadow to a slightly warm highlight; no pure white.
-    vec3 ramp[5] = vec3[5](vec3(0.47, 0.64, 0.71), vec3(0.62, 0.77, 0.82), vec3(0.75, 0.87, 0.89),
-            vec3(0.86, 0.94, 0.94), vec3(0.95, 0.98, 0.96));
-    float tone = 1.2 + 1.5 * up + 1.6 * (vlownSnowNoise(texel, 2, 3u) - 0.4);
+    // Vertical drip streaks: noise stretched along the texture's v axis.
+    float drip = vlownSnowNoise(texel, vec2(1.5, 5.0), 5u);
+    float blotch = vlownSnowNoise(texel, vec2(4.0), 7u);
+    // 0 = fresh powder, 1 = refrozen ice. More ice on the sides, low down, in streaks and deeper inside the clump.
+    float ice = (1.0 - up) * 0.5 + low * 0.45 + smoothstep(0.55, 0.9, drip) * 0.55 + (blotch - 0.5) * 0.3
+            + smoothstep(0.25, 0.9, depth) * 0.15;
+
+    vec3 powder[4] = vec3[4](vec3(0.70, 0.80, 0.88), vec3(0.84, 0.91, 0.96), vec3(0.94, 0.97, 0.99), vec3(1.0, 1.0, 1.0));
+    vec3 hard[4] = vec3[4](vec3(0.22, 0.42, 0.64), vec3(0.36, 0.60, 0.82), vec3(0.52, 0.76, 0.93), vec3(0.74, 0.90, 1.0));
+
+    float tone = 1.0 + 1.6 * up + 1.8 * (vlownSnowNoise(texel, vec2(2.0), 3u) - 0.4);
     // The rim of a clump is darker, which gives the snow some thickness.
     if (depth < 0.08) {
         tone -= 1.4;
     }
-    // Dither only where two tones meet.
+    // Dither only where two tones (or powder and ice) meet.
     float dither = ((texel.x + texel.y) & 1) == 0 ? 0.35 : 0.65;
-    int index = clamp(int(floor(tone + dither)), 0, 4);
-    return ramp[index];
+    int index = clamp(int(floor(tone + dither)), 0, 3);
+    bool frozen = ice + (dither - 0.5) * 0.25 > 0.62;
+    vec3 col = frozen ? hard[index] : powder[index];
+    // Glints on the ice.
+    if (frozen && vlownSnowHash(texel, 9u) > 0.965) {
+        col = mix(col, vec3(0.9, 0.97, 1.0), 0.7);
+    }
+    return col;
 }
 
 vec4 calculateFinalColor(vec4 color) {
