@@ -44,12 +44,12 @@ layout(std140) uniform Globals {
     // Vlown glow editor: x = number of entries.
     vec4 VlownGlowInfo;
     // Vlown glow: atlas rect of the texture (u0, v0, u1, v1).
-    vec4 VlownGlowRect[64];
+    vec4 VlownGlowRect[128];
     // Vlown glow: x = intensity 0.25..8, y = threshold (+2 when lit in the dark), z = radius 0..3, w = visible distance.
-    vec4 VlownGlowParam[64];
+    vec4 VlownGlowParam[128];
     // Vlown glow: 256 bit mask of glowing texels, two vectors per entry.
-    ivec4 VlownGlowMask[128];
-    // Vlown glow: per cell of an 8 x 8 grid over the atlas, a 64 bit set (x, y) of the entries touching it.
+    ivec4 VlownGlowMask[256];
+    // Vlown glow: per cell of an 8 x 8 grid over the atlas, a 128 bit set (x, y, z, w) of the entries touching it.
     ivec4 VlownGlowCell[64];
 };
 

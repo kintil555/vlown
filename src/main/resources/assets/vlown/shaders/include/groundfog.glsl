@@ -89,7 +89,10 @@ float vlownGroundHeight(vec2 wp) {
     return VlownFog1.w + mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
+// emitter = 1 for a texel that blooms: the bloom takes its colour from the fogged pixel, so the Bayer dither of the
+// fog would print its pattern into the halo and flicker with it. A light source is also not buried by a thin
+// ground layer, so its fog is smooth and weaker.
+vec3 vlownGroundFog(vec3 rgb, vec3 rel, float emitter) {
     if (VlownFog0.x <= 0.0) {
         return rgb;
     }
@@ -151,6 +154,7 @@ vec3 vlownGroundFog(vec3 rgb, vec3 rel) {
     // pattern. The fog volume stays soft, and its transparency is visibly dithered. The cell is the Dither size setting.
     const float DITHER_STEPS = 6.0;
     float cell = max(VlownParams.x, 1.0);
-    alpha = floor(alpha * DITHER_STEPS + vlownBayer4(gl_FragCoord.xy / cell)) / DITHER_STEPS;
+    float dithered = floor(alpha * DITHER_STEPS + vlownBayer4(gl_FragCoord.xy / cell)) / DITHER_STEPS;
+    alpha = mix(dithered, alpha * 0.4, emitter);
     return mix(rgb, VlownFog1.rgb, alpha);
 }

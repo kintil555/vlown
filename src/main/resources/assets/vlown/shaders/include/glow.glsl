@@ -3,8 +3,8 @@
 // Entry of the block texture under this atlas coordinate, or -1.
 int vlownGlowFind(vec2 uv) {
     ivec2 cell = clamp(ivec2(uv * 8.0), ivec2(0), ivec2(7));
-    uvec2 bits = uvec2(VlownGlowCell[cell.y * 8 + cell.x].xy);
-    for (int word = 0; word < 2; word++) {
+    uvec4 bits = uvec4(VlownGlowCell[cell.y * 8 + cell.x]);
+    for (int word = 0; word < 4; word++) {
         for (uint m = bits[word]; m != 0u; m &= m - 1u) {
             // Index of the lowest set bit: the exponent of that power of two as a float.
             int i = word * 32 + int((floatBitsToUint(float(m & (~m + 1u))) >> 23) - 127u);

@@ -179,7 +179,8 @@ void main() {
             : !vlownFaint(vlownType) && vlownSoftGlows(vlownType, texel.rgb)) {
         color.rgb = max(color.rgb, texel.rgb * 0.85);
     }
-    color.rgb = vlownGroundFog(color.rgb, vlownRel);
+    float vlownEmitter = glowEntry >= 0 ? (glowPainted ? 1.0 : 0.0) : (vlownGlows(vlownType, texel.rgb) ? 1.0 : 0.0);
+    color.rgb = vlownGroundFog(color.rgb, vlownRel, vlownEmitter);
 #endif
 
     #ifdef CHECK_WATER_MASK
