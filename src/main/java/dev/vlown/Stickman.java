@@ -6,12 +6,15 @@ import java.util.Set;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.EquipmentSlot;
 
 /**
  * The player model for stickman mode: a procedural voxel sprite. StickVoxels cuts a smooth shape (round head, spine,
@@ -23,6 +26,8 @@ import net.minecraft.core.Direction;
  */
 public final class Stickman {
 	private static final PlayerModel[] MODELS = new PlayerModel[2];
+
+	private static ArmorModelSet<PlayerModel> armor;
 
 	private Stickman() {
 	}
@@ -57,6 +62,34 @@ public final class Stickman {
 		distance = Math.max(3.0, Math.min(24.0, distance));
 		double pixelsPerBlock = mc.getWindow().getHeight() / (2.0 * distance * Math.tan(Math.toRadians(camera.getFov()) / 2.0));
 		return Math.max(1, Math.min(16, Math.round((float) (1.8 * pixelsPerBlock / CELLS_TALL))));
+	}
+
+	/**
+	 * Armor fitted to the stick figure: the vanilla armor meshes with every part moved to the stick pivots and scaled
+	 * down to the thin limbs (scaling keeps the armor texture layout). The parts keep their names, so the vanilla armor
+	 * animation still runs on them.
+	 */
+	public static PlayerModel armor(EquipmentSlot slot) {
+		if (armor == null) {
+			armor = PlayerModel.createArmorMeshSet(new CubeDeformation(0.5F), new CubeDeformation(1.0F))
+					.map(mesh -> new PlayerModel(LayerDefinition.create(fit(mesh), 64, 32).bakeRoot(), false));
+		}
+		return armor.get(slot);
+	}
+
+	private static MeshDefinition fit(MeshDefinition mesh) {
+		PartDefinition root = mesh.getRoot();
+		put(root, "head", 0.0F, -0.4F, 0.0F, 0.9F, 0.9F, 0.9F);
+		put(root, "body", 0.0F, 0.0F, 0.0F, 0.3F, 0.8F, 0.5F);
+		put(root, "right_arm", -1.0F, 2.0F, 0.0F, 0.45F, 0.93F, 0.45F);
+		put(root, "left_arm", 1.0F, 2.0F, 0.0F, 0.45F, 0.93F, 0.45F);
+		put(root, "right_leg", -1.2F, 10.0F, 0.0F, 0.45F, 1.1F, 0.45F);
+		put(root, "left_leg", 1.2F, 10.0F, 0.0F, 0.45F, 1.1F, 0.45F);
+		return mesh;
+	}
+
+	private static void put(PartDefinition root, String name, float x, float y, float z, float sx, float sy, float sz) {
+		root.addOrReplaceChild(name, root.getChild(name).transformed(pose -> new PartPose(x, y, z, 0.0F, 0.0F, 0.0F, sx, sy, sz)));
 	}
 
 	private static CubeListBuilder cubes(int bone, boolean leftFar) {

@@ -15,6 +15,7 @@
     "LevelRendererMixin",
     "LivingEntityRenderStateMixin",
     "LivingEntityRendererMixin",
+    "HumanoidArmorLayerMixin",
     "PostChainMixin",
     "SkyRendererMixin",
     "FogRendererMixin"
