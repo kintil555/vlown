@@ -83,7 +83,10 @@ abstract class LivingEntityRendererMixin {
 			CameraRenderState camera, CallbackInfo ci) {
 		if (((SnowCarrier) (Object) state).vlown$isStick() && (Object) this instanceof AvatarRenderer<?>) {
 			vlown$vanillaModel = model;
-			model = Stickman.model();
+			// The limbs on the side away from the camera are the far (darker) ones.
+			double yaw = Math.toRadians(state.bodyRot);
+			boolean leftFar = (camera.pos.x() - state.x) * Math.cos(yaw) + (camera.pos.z() - state.z) * Math.sin(yaw) < 0.0;
+			model = Stickman.model(leftFar);
 		}
 	}
 

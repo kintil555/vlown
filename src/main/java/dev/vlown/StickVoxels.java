@@ -91,8 +91,8 @@ public final class StickVoxels {
 		};
 	}
 
-	/** The voxels of a bone, in bone space. Deterministic: the same call always gives the same cells. */
-	public static List<Voxel> bone(int bone) {
+	/** The voxels of a bone, in bone space. Deterministic. leftFar marks the left limbs as the far side ones (darker), else the right ones. */
+	public static List<Voxel> bone(int bone, boolean leftFar) {
 		Sdf shape = sdf(bone);
 		int[] b = bounds(bone);
 		int sx = b[3] - b[0];
@@ -107,7 +107,7 @@ public final class StickVoxels {
 			}
 		}
 
-		boolean back = bone == LEFT_ARM || bone == LEFT_LEG;
+		boolean back = leftFar ? bone == LEFT_ARM || bone == LEFT_LEG : bone == RIGHT_ARM || bone == RIGHT_LEG;
 		int[] used = new int[5];
 		List<Voxel> out = new ArrayList<>();
 		for (int z = 0; z < sz; z++) {

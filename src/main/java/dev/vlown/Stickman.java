@@ -22,17 +22,18 @@ import net.minecraft.core.Direction;
  * grid of the screen with highlight, shade and outline. Change the palette only in post/stick.fsh.
  */
 public final class Stickman {
-	private static PlayerModel model;
+	private static final PlayerModel[] MODELS = new PlayerModel[2];
 
 	private Stickman() {
 	}
 
-	/** The shared stickman model, baked on first use on the render thread. */
-	public static PlayerModel model() {
-		if (model == null) {
-			model = new PlayerModel(layer().bakeRoot(), false);
+	/** The stickman model whose left (or right) limbs are the far side ones, baked on first use on the render thread. */
+	public static PlayerModel model(boolean leftFar) {
+		int i = leftFar ? 1 : 0;
+		if (MODELS[i] == null) {
+			MODELS[i] = new PlayerModel(layer(leftFar).bakeRoot(), false);
 		}
-		return model;
+		return MODELS[i];
 	}
 
 	/** The player is about this many screen cells tall: a limb is two cells wide, as in the hires-to-pixel sprites. */
@@ -58,9 +59,9 @@ public final class Stickman {
 		return Math.max(1, Math.min(16, Math.round((float) (1.8 * pixelsPerBlock / CELLS_TALL))));
 	}
 
-	private static CubeListBuilder cubes(int bone) {
+	private static CubeListBuilder cubes(int bone, boolean leftFar) {
 		CubeListBuilder builder = CubeListBuilder.create();
-		List<StickVoxels.Voxel> voxels = StickVoxels.bone(bone);
+		List<StickVoxels.Voxel> voxels = StickVoxels.bone(bone, leftFar);
 		for (StickVoxels.Voxel v : voxels) {
 			builder.texOffs(v.u(), v.v()).addBox(v.x(), v.y(), v.z(), 1.0F, 1.0F, 1.0F, faces(v.faces()));
 		}
@@ -91,24 +92,24 @@ public final class Stickman {
 		return set;
 	}
 
-	private static LayerDefinition layer() {
+	private static LayerDefinition layer(boolean leftFar) {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
 
-		PartDefinition head = root.addOrReplaceChild("head", cubes(StickVoxels.HEAD), PartPose.ZERO);
+		PartDefinition head = root.addOrReplaceChild("head", cubes(StickVoxels.HEAD, leftFar), PartPose.ZERO);
 		head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
 
-		PartDefinition body = root.addOrReplaceChild("body", cubes(StickVoxels.BODY), PartPose.ZERO);
+		PartDefinition body = root.addOrReplaceChild("body", cubes(StickVoxels.BODY, leftFar), PartPose.ZERO);
 		body.addOrReplaceChild("jacket", CubeListBuilder.create(), PartPose.ZERO);
 
-		PartDefinition rightArm = root.addOrReplaceChild("right_arm", cubes(StickVoxels.RIGHT_ARM), PartPose.offset(-1.5F, 2.0F, 0.0F));
+		PartDefinition rightArm = root.addOrReplaceChild("right_arm", cubes(StickVoxels.RIGHT_ARM, leftFar), PartPose.offset(-1.5F, 2.0F, 0.0F));
 		rightArm.addOrReplaceChild("right_sleeve", CubeListBuilder.create(), PartPose.ZERO);
-		PartDefinition leftArm = root.addOrReplaceChild("left_arm", cubes(StickVoxels.LEFT_ARM), PartPose.offset(1.5F, 2.0F, 0.0F));
+		PartDefinition leftArm = root.addOrReplaceChild("left_arm", cubes(StickVoxels.LEFT_ARM, leftFar), PartPose.offset(1.5F, 2.0F, 0.0F));
 		leftArm.addOrReplaceChild("left_sleeve", CubeListBuilder.create(), PartPose.ZERO);
 
-		PartDefinition rightLeg = root.addOrReplaceChild("right_leg", cubes(StickVoxels.RIGHT_LEG), PartPose.offset(-1.2F, 10.0F, 0.0F));
+		PartDefinition rightLeg = root.addOrReplaceChild("right_leg", cubes(StickVoxels.RIGHT_LEG, leftFar), PartPose.offset(-1.2F, 10.0F, 0.0F));
 		rightLeg.addOrReplaceChild("right_pants", CubeListBuilder.create(), PartPose.ZERO);
-		PartDefinition leftLeg = root.addOrReplaceChild("left_leg", cubes(StickVoxels.LEFT_LEG), PartPose.offset(1.2F, 10.0F, 0.0F));
+		PartDefinition leftLeg = root.addOrReplaceChild("left_leg", cubes(StickVoxels.LEFT_LEG, leftFar), PartPose.offset(1.2F, 10.0F, 0.0F));
 		leftLeg.addOrReplaceChild("left_pants", CubeListBuilder.create(), PartPose.ZERO);
 
 		return LayerDefinition.create(mesh, 64, 64);
