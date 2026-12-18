@@ -72,12 +72,12 @@ public final class StickVoxels {
 	private static Sdf sdf(int bone) {
 		return switch (bone) {
 			case HEAD -> (x, y, z) -> sphere(x, y, z, 0.0F, -4.0F, 0.0F, 4.2F);
-			// Short spine, hip at y 10. No shoulder or hip bars: like Alan Becker's figure the limbs start from one point.
-			case BODY -> (x, y, z) -> capsule(x, y, z, 0, 1, 0, 0, 10, 0, 0.9F);
-			// Long thin arms, hands about mid thigh.
-			case RIGHT_ARM, LEFT_ARM -> (x, y, z) -> capsule(x, y, z, 0, -1, 0, 0, 12, 0, 0.9F);
-			// Long legs: hip at y 10, feet on the ground at y 24.
-			default -> (x, y, z) -> capsule(x, y, z, 0, 0, 0, 0, 13, 0, 0.95F);
+			// Short spine, hip at y 9. No shoulder or hip bars: like Alan Becker's figure the limbs start from one point.
+			case BODY -> (x, y, z) -> capsule(x, y, z, 0, 1, 0, 0, 9, 0, 0.9F);
+			// Long thin arms from the shoulder (pivot y 2), the hand 10 below the pivot like the vanilla hand, so held items fit.
+			case RIGHT_ARM, LEFT_ARM -> (x, y, z) -> capsule(x, y, z, 0, -2, 0, 0, 10, 0, 0.9F);
+			// Very long legs: hip at y 9, feet on the ground at y 24.
+			default -> (x, y, z) -> capsule(x, y, z, 0, 0, 0, 0, 14, 0, 0.95F);
 		};
 	}
 
@@ -85,9 +85,9 @@ public final class StickVoxels {
 	private static int[] bounds(int bone) {
 		return switch (bone) {
 			case HEAD -> new int[]{-5, -9, -5, 5, 1, 5};
-			case BODY -> new int[]{-2, -1, -2, 2, 12, 2};
-			case RIGHT_ARM, LEFT_ARM -> new int[]{-2, -3, -2, 2, 14, 2};
-			default -> new int[]{-2, -2, -2, 2, 15, 2};
+			case BODY -> new int[]{-2, -1, -2, 2, 11, 2};
+			case RIGHT_ARM, LEFT_ARM -> new int[]{-2, -4, -2, 2, 12, 2};
+			default -> new int[]{-2, -2, -2, 2, 16, 2};
 		};
 	}
 

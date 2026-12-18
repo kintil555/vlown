@@ -36,7 +36,7 @@ public final class Stickman {
 	public static PlayerModel model(boolean leftFar) {
 		int i = leftFar ? 1 : 0;
 		if (MODELS[i] == null) {
-			MODELS[i] = new PlayerModel(layer(leftFar).bakeRoot(), false);
+			MODELS[i] = new StickPlayerModel(layer(leftFar).bakeRoot(), 1.5F);
 		}
 		return MODELS[i];
 	}
@@ -72,7 +72,7 @@ public final class Stickman {
 	public static PlayerModel armor(EquipmentSlot slot) {
 		if (armor == null) {
 			armor = PlayerModel.createArmorMeshSet(new CubeDeformation(0.5F), new CubeDeformation(1.0F))
-					.map(mesh -> new PlayerModel(LayerDefinition.create(fit(mesh), 64, 32).bakeRoot(), false));
+					.map(mesh -> new StickPlayerModel(LayerDefinition.create(fit(mesh), 64, 32).bakeRoot(), 1.0F));
 		}
 		return armor.get(slot);
 	}
@@ -80,11 +80,11 @@ public final class Stickman {
 	private static MeshDefinition fit(MeshDefinition mesh) {
 		PartDefinition root = mesh.getRoot();
 		put(root, "head", 0.0F, -0.4F, 0.0F, 0.9F, 0.9F, 0.9F);
-		put(root, "body", 0.0F, 0.0F, 0.0F, 0.3F, 0.8F, 0.5F);
-		put(root, "right_arm", -1.0F, 2.0F, 0.0F, 0.45F, 0.93F, 0.45F);
-		put(root, "left_arm", 1.0F, 2.0F, 0.0F, 0.45F, 0.93F, 0.45F);
-		put(root, "right_leg", -1.2F, 10.0F, 0.0F, 0.45F, 1.1F, 0.45F);
-		put(root, "left_leg", 1.2F, 10.0F, 0.0F, 0.45F, 1.1F, 0.45F);
+		put(root, "body", 0.0F, 0.0F, 0.0F, 0.3F, 0.75F, 0.5F);
+		put(root, "right_arm", -1.0F, 2.0F, 0.0F, 0.45F, 1.0F, 0.45F);
+		put(root, "left_arm", 1.0F, 2.0F, 0.0F, 0.45F, 1.0F, 0.45F);
+		put(root, "right_leg", -1.2F, 9.0F, 0.0F, 0.45F, 1.13F, 0.45F);
+		put(root, "left_leg", 1.2F, 9.0F, 0.0F, 0.45F, 1.13F, 0.45F);
 		return mesh;
 	}
 
@@ -140,9 +140,9 @@ public final class Stickman {
 		PartDefinition leftArm = root.addOrReplaceChild("left_arm", cubes(StickVoxels.LEFT_ARM, leftFar), PartPose.offset(1.5F, 2.0F, 0.0F));
 		leftArm.addOrReplaceChild("left_sleeve", CubeListBuilder.create(), PartPose.ZERO);
 
-		PartDefinition rightLeg = root.addOrReplaceChild("right_leg", cubes(StickVoxels.RIGHT_LEG, leftFar), PartPose.offset(-1.2F, 10.0F, 0.0F));
+		PartDefinition rightLeg = root.addOrReplaceChild("right_leg", cubes(StickVoxels.RIGHT_LEG, leftFar), PartPose.offset(-1.2F, 9.0F, 0.0F));
 		rightLeg.addOrReplaceChild("right_pants", CubeListBuilder.create(), PartPose.ZERO);
-		PartDefinition leftLeg = root.addOrReplaceChild("left_leg", cubes(StickVoxels.LEFT_LEG, leftFar), PartPose.offset(1.2F, 10.0F, 0.0F));
+		PartDefinition leftLeg = root.addOrReplaceChild("left_leg", cubes(StickVoxels.LEFT_LEG, leftFar), PartPose.offset(1.2F, 9.0F, 0.0F));
 		leftLeg.addOrReplaceChild("left_pants", CubeListBuilder.create(), PartPose.ZERO);
 
 		return LayerDefinition.create(mesh, 64, 64);
