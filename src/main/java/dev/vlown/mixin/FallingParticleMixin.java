@@ -1,6 +1,7 @@
 package dev.vlown.mixin;
 
 import dev.vlown.Config;
+import dev.vlown.FallingLeaves;
 import dev.vlown.LeafCling;
 import dev.vlown.Sway;
 import net.minecraft.client.Minecraft;
@@ -29,6 +30,8 @@ abstract class FallingParticleMixin extends SingleQuadParticle implements LeafCl
 	@Unique
 	private Vec3 vlown$offset;
 	@Unique
+	private boolean vlown$head;
+	@Unique
 	private int vlown$held;
 	@Unique
 	private int vlown$hold;
@@ -55,8 +58,13 @@ abstract class FallingParticleMixin extends SingleQuadParticle implements LeafCl
 			this.yo = this.y;
 			this.zo = this.z;
 			this.oRoll = this.roll;
-			Vec3 base = player.position();
-			this.setPos(base.x + this.vlown$offset.x, base.y + this.vlown$offset.y, base.z + this.vlown$offset.z);
+			// The model is not standing (swimming, gliding, sleeping, crawling): the spot is wrong, so the leaf drops.
+			if (player.isSwimming() || player.isFallFlying() || player.isSleeping() || player.isVisuallyCrawling()) {
+				this.vlown$release(0.3);
+				return;
+			}
+			Vec3 at = FallingLeaves.worldPosition(player, this.vlown$offset, this.vlown$head);
+			this.setPos(at.x, at.y, at.z);
 			return;
 		}
 		if (config.fallingLeaves) {
@@ -69,8 +77,9 @@ abstract class FallingParticleMixin extends SingleQuadParticle implements LeafCl
 	}
 
 	@Override
-	public void vlown$attach(Vec3 offset, int holdTicks) {
+	public void vlown$attach(Vec3 offset, boolean head, int holdTicks) {
 		this.vlown$offset = offset;
+		this.vlown$head = head;
 		this.vlown$hold = holdTicks;
 		this.vlown$held = 0;
 	}

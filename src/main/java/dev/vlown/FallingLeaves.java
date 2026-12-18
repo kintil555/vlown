@@ -14,6 +14,8 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -125,24 +127,73 @@ public final class FallingLeaves {
 			return;
 		}
 		attachBudget += delta * 1.2;
-		Vec3 base = player.position();
 		while (attachBudget >= 1.0) {
 			attachBudget -= 1.0;
 			if (CLINGING.size() >= MAX_ATTACHED) {
 				attachBudget = 0.0;
 				return;
 			}
-			// Head and shoulders, spread over the width of the player.
-			Vec3 offset = new Vec3((RANDOM.nextDouble() - 0.5) * 0.6, 1.0 + RANDOM.nextDouble() * 0.95,
-					(RANDOM.nextDouble() - 0.5) * 0.6);
+			boolean[] head = new boolean[1];
+			Vec3 spot = modelSpot(head);
+			Vec3 at = worldPosition(player, spot, head[0]);
 			Particle particle = minecraft.particleEngine.createParticle(leafParticle(level, leafPos, level.getBlockState(leafPos)),
-					base.x + offset.x, base.y + offset.y, base.z + offset.z, 0.0, 0.0, 0.0);
+					at.x, at.y, at.z, 0.0, 0.0, 0.0);
 			if (particle instanceof LeafCling cling) {
 				// Clinging leaves let go after 6 to 7 seconds and fall away.
-				cling.vlown$attach(offset, 120 + RANDOM.nextInt(20));
+				cling.vlown$attach(spot, head[0], 120 + RANDOM.nextInt(20));
 				CLINGING.add(particle);
 			}
 		}
+	}
+
+	/**
+	 * A random spot on the surface of the standing player model, like where an arrow sticks: the head (mostly its
+	 * top), the shoulders and the front and back of the torso. Model space: x = left, y = up from the feet, z = forward.
+	 * head[0] tells whether the spot belongs to the head.
+	 */
+	private static Vec3 modelSpot(boolean[] head) {
+		double r = RANDOM.nextDouble();
+		double side = RANDOM.nextBoolean() ? 1.0 : -1.0;
+		if (r < 0.45) {
+			head[0] = true;
+			double f = RANDOM.nextDouble();
+			double a = (RANDOM.nextDouble() - 0.5) * 0.5;
+			double v = 1.4 + RANDOM.nextDouble() * 0.5;
+			if (f < 0.55) {
+				return new Vec3(a, 1.92, (RANDOM.nextDouble() - 0.5) * 0.5);
+			} else if (f < 0.775) {
+				return new Vec3(a, v, side * 0.27);
+			}
+			return new Vec3(side * 0.27, v, a);
+		}
+		if (r < 0.75) {
+			return new Vec3(side * (0.25 + RANDOM.nextDouble() * 0.25), 1.46, (RANDOM.nextDouble() - 0.5) * 0.25);
+		}
+		return new Vec3((RANDOM.nextDouble() - 0.5) * 0.5, 0.8 + RANDOM.nextDouble() * 0.6, side * 0.145);
+	}
+
+	/** World position of a model-space spot: it turns with the body, or with the head around the neck. */
+	public static Vec3 worldPosition(Player player, Vec3 spot, boolean head) {
+		Vec3 feet = player.position();
+		double x = spot.x;
+		double y = spot.y;
+		double z = spot.z;
+		float yaw = player.yBodyRot;
+		if (head) {
+			// Turn around the neck: pitch (positive looks down) first, then the head's yaw.
+			double ny = y - 1.4;
+			float pitch = player.getXRot() * Mth.DEG_TO_RAD;
+			double py = ny * Mth.cos(pitch) - z * Mth.sin(pitch);
+			double pz = ny * Mth.sin(pitch) + z * Mth.cos(pitch);
+			y = 1.4 + py;
+			z = pz;
+			yaw = player.getYHeadRot();
+		}
+		float rad = yaw * Mth.DEG_TO_RAD;
+		double sin = Mth.sin(rad);
+		double cos = Mth.cos(rad);
+		// forward = (-sin, cos), left = (cos, sin)
+		return new Vec3(feet.x + x * cos - z * sin, feet.y + y, feet.z + x * sin + z * cos);
 	}
 
 	/** First leaf block in the zone around the player's head and shoulders, or null. */

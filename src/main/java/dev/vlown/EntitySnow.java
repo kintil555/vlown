@@ -7,6 +7,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.golem.SnowGolem;
+import net.minecraft.world.entity.animal.polarbear.PolarBear;
+import net.minecraft.world.entity.monster.skeleton.Stray;
+import net.minecraft.world.entity.monster.zombie.Frostbite;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,9 +39,15 @@ public final class EntitySnow {
 		long last;
 	}
 
+	/** Mobs that are made of frost or live in it carry no extra snow: their own textures already are frozen. */
+	private static boolean isFrostMob(LivingEntity entity) {
+		return entity instanceof Frostbite || entity instanceof Stray || entity instanceof PolarBear
+				|| entity instanceof SnowGolem;
+	}
+
 	/** The tint for this entity this frame, or -1 when it carries no snow. */
 	public static int tint(LivingEntity entity, double cameraY, float partialTick) {
-		if (!Config.get().entitySnow || !(entity.level() instanceof ClientLevel level)) {
+		if (!Config.get().entitySnow || !(entity.level() instanceof ClientLevel level) || isFrostMob(entity)) {
 			return -1;
 		}
 		if (level != lastLevel) {

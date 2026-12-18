@@ -2,10 +2,13 @@ package dev.vlown;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Implemented by the vanilla falling leaf particle (FallingParticleMixin): lets a leaf cling to the player. */
+/** Implemented by the vanilla falling leaf particle (FallingParticleMixin): lets a leaf cling to the player's model. */
 public interface LeafCling {
-	/** Follow the player at this offset for holdTicks ticks, then let go. */
-	void vlown$attach(Vec3 offset, int holdTicks);
+	/**
+	 * Stick to the player's model at this spot (model space: x = left, y = up from the feet, z = forward, see
+	 * FallingLeaves.worldPosition) for holdTicks ticks, then let go. Head spots turn with the head, the rest with the body.
+	 */
+	void vlown$attach(Vec3 spot, boolean head, int holdTicks);
 
 	boolean vlown$attached();
 
