@@ -139,13 +139,20 @@ void main() {
         fragColor.a = 1.0;
     }
     #endif
+    bool vlownMarked = false;
     if (glowEntry >= 0) {
         float glowAlpha = glowPainted ? vlownGlowAlpha(glowEntry, length(vlownRel)) : 0.0;
         if (glowAlpha > 0.0) {
             fragColor.a = glowAlpha;
+            vlownMarked = true;
         }
     } else if (vlownGlows(vlownType, texel.rgb)) {
         fragColor.a = vlownFaint(vlownType) ? VLOWN_BLOOM_FAINT_ALPHA : VLOWN_BLOOM_ALPHA;
+        vlownMarked = true;
+    }
+    // Any other pixel must not carry a bloom mark by accident (mipmapped or filtered texture alpha at grazing angles).
+    if (!vlownMarked) {
+        fragColor.a = vlownUnmarkedAlpha(fragColor.a);
     }
     #endif
     #endif

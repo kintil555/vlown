@@ -28,3 +28,14 @@ bool vlownGlows(uint type, vec3 texel) {
     // Only the bright part of the texture: the iron frame of a lantern does not glow.
     return marked && max(texel.r, max(texel.g, texel.b)) > 0.62;
 }
+
+// Alpha values the bloom pass reads as marks: the painted codes 208..239 and the two fixed marks 248 and 250 (of 255).
+// A pixel that is not a bloom source and falls in that range (texture alpha averaged by mipmaps or anisotropic
+// filtering, e.g. the side of a path block seen at a grazing angle) is moved to the nearest unreserved value.
+float vlownUnmarkedAlpha(float a) {
+    float v = a * 255.0;
+    if (v < 207.5 || v > 250.5) {
+        return a;
+    }
+    return v < 223.5 ? 207.0 / 255.0 : 253.0 / 255.0;
+}
