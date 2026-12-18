@@ -16,8 +16,8 @@ import net.minecraft.core.Direction;
 /**
  * The player model for stickman mode: a procedural voxel sprite. StickVoxels cuts a smooth shape (round head, spine,
  * shoulder bar, hip bar and four sticks) into 1 texel cells, and every cell is a 1x1x1 cube here, with only its
- * outward faces. The bones keep the names, pivots and arm and leg centres of the vanilla player model, so every
- * animation, held item and head item still lines up. The model is only the smooth shape: entity.fsh draws it as a
+ * outward faces. The bones keep the names of the vanilla player model, so every animation, held item and head item still plays; the
+ * proportions are Alan Becker's stick figure: big round head, short spine, long thin arms and legs from one point. The model is only the smooth shape: entity.fsh draws it as a
  * flat key colour (class from the texel column) and the screen-space pass post/stick.fsh turns that into the pixel
  * grid of the screen with highlight, shade and outline. Change the palette only in post/stick.fsh.
  */
@@ -101,14 +101,14 @@ public final class Stickman {
 		PartDefinition body = root.addOrReplaceChild("body", cubes(StickVoxels.BODY), PartPose.ZERO);
 		body.addOrReplaceChild("jacket", CubeListBuilder.create(), PartPose.ZERO);
 
-		PartDefinition rightArm = root.addOrReplaceChild("right_arm", cubes(StickVoxels.RIGHT_ARM), PartPose.offset(-5.0F, 2.0F, 0.0F));
+		PartDefinition rightArm = root.addOrReplaceChild("right_arm", cubes(StickVoxels.RIGHT_ARM), PartPose.offset(-1.5F, 2.0F, 0.0F));
 		rightArm.addOrReplaceChild("right_sleeve", CubeListBuilder.create(), PartPose.ZERO);
-		PartDefinition leftArm = root.addOrReplaceChild("left_arm", cubes(StickVoxels.LEFT_ARM), PartPose.offset(5.0F, 2.0F, 0.0F));
+		PartDefinition leftArm = root.addOrReplaceChild("left_arm", cubes(StickVoxels.LEFT_ARM), PartPose.offset(1.5F, 2.0F, 0.0F));
 		leftArm.addOrReplaceChild("left_sleeve", CubeListBuilder.create(), PartPose.ZERO);
 
-		PartDefinition rightLeg = root.addOrReplaceChild("right_leg", cubes(StickVoxels.RIGHT_LEG), PartPose.offset(-1.9F, 12.0F, 0.0F));
+		PartDefinition rightLeg = root.addOrReplaceChild("right_leg", cubes(StickVoxels.RIGHT_LEG), PartPose.offset(-1.2F, 10.0F, 0.0F));
 		rightLeg.addOrReplaceChild("right_pants", CubeListBuilder.create(), PartPose.ZERO);
-		PartDefinition leftLeg = root.addOrReplaceChild("left_leg", cubes(StickVoxels.LEFT_LEG), PartPose.offset(1.9F, 12.0F, 0.0F));
+		PartDefinition leftLeg = root.addOrReplaceChild("left_leg", cubes(StickVoxels.LEFT_LEG), PartPose.offset(1.2F, 10.0F, 0.0F));
 		leftLeg.addOrReplaceChild("left_pants", CubeListBuilder.create(), PartPose.ZERO);
 
 		return LayerDefinition.create(mesh, 64, 64);
