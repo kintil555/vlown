@@ -6,6 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -28,6 +29,8 @@ public final class GroundFog {
 	/** How far above and below the player's ground a cave floor is searched for. */
 	private static final int FLOOR_UP = 8;
 	private static final int FLOOR_DOWN = 9;
+	/** How far the fog layer is sunk under the surface of the sea: below any sea floor. */
+	private static final int SEA_SINK = 64;
 	public static final int HEIGHT_VEC4S = GRID * GRID / 16;
 	/** vec4 entries this class appends to the Globals block. */
 	public static final int UBO_VEC4S = 4 + STAMPS + HEIGHT_VEC4S;
@@ -168,22 +171,22 @@ public final class GroundFog {
 				CELL_HEIGHT[k] = caveFloor(level, pos, x + cell / 2, z + cell / 2, ref);
 				continue;
 			}
-			int h = columnTop(level, x + 2, z + 2);
-			h = Math.min(h, columnTop(level, x + 6, z + 2));
-			h = Math.min(h, columnTop(level, x + 2, z + 6));
-			h = Math.min(h, columnTop(level, x + 6, z + 6));
+			int h = columnTop(level, pos, x + 2, z + 2);
+			h = Math.min(h, columnTop(level, pos, x + 6, z + 2));
+			h = Math.min(h, columnTop(level, pos, x + 2, z + 6));
+			h = Math.min(h, columnTop(level, pos, x + 6, z + 6));
 			CELL_HEIGHT[k] = h;
 		}
 	}
 
 	/**
-	 * Top of the ground in a column. Under water there is no fog: the layer is sunk well below the sea floor there, so
-	 * it never shows in the sea or on the water, and ramps down towards the shore through the interpolation.
+	 * Top of the ground in a column. Under water there is no fog: the layer is sunk far below the surface there, so it
+	 * never shows in the sea or on the water, and ramps down towards the shore through the interpolation. (The ocean
+	 * floor heightmap is not available on the client, so the water is found from the top block itself.)
 	 */
-	private static int columnTop(ClientLevel level, int x, int z) {
+	private static int columnTop(ClientLevel level, BlockPos.MutableBlockPos pos, int x, int z) {
 		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-		int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
-		return top > floor ? floor - 8 : top;
+		return level.getFluidState(pos.set(x, top - 1, z)).is(FluidTags.WATER) ? top - SEA_SINK : top;
 	}
 
 	/**
