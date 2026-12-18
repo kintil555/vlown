@@ -142,7 +142,7 @@ public final class StickVoxels {
 					int wx = b[0] + x;
 					int wy = b[1] + y;
 					int wz = b[2] + z;
-					int index = paletteIndex(bone, shape, wx, wy, wz, back, limb && wy == lastRow, solid, b, sx, sy, sz);
+					int index = paletteIndex(bone, shape, wx, wy, wz, back, limb && wy == lastRow);
 					int row = used[index]++ % BLOCK_ROWS;
 					out.add(new Voxel(wx, wy, wz, index, faces, index * 8, row * 2));
 				}
@@ -169,12 +169,7 @@ public final class StickVoxels {
 		return inside / (float) (SUB * SUB * SUB);
 	}
 
-	private static int paletteIndex(int bone, Sdf shape, int x, int y, int z, boolean back, boolean tip, boolean[] solid,
-			int[] b, int sx, int sy, int sz) {
-		// Eyes: two ink cells, two high, on the front-most cell of their column. Front is -z.
-		if (bone == HEAD && (x == -2 || x == 1) && (y == -5 || y == -4) && frontMost(solid, b, sx, sy, sz, x, y, z)) {
-			return 0;
-		}
+	private static int paletteIndex(int bone, Sdf shape, int x, int y, int z, boolean back, boolean tip) {
 		// Hand and foot: ink at the tip of each limb.
 		if (tip) {
 			return 0;
@@ -196,16 +191,5 @@ public final class StickVoxels {
 		// Ordered dither on the head only: a stick two cells wide would turn into stripes.
 		float dither = bone == HEAD ? (BAYER[((y & 3) << 2) | ((x + 2 * z) & 3)] + 0.5F) / 16.0F : 0.5F;
 		return Math.max(1, Math.min(4, (int) Math.floor(tone + dither)));
-	}
-
-	private static boolean frontMost(boolean[] solid, int[] b, int sx, int sy, int sz, int x, int y, int z) {
-		int ix = x - b[0];
-		int iy = y - b[1];
-		for (int iz = 0; iz < sz; iz++) {
-			if (solid[(iz * sy + iy) * sx + ix]) {
-				return iz == z - b[2];
-			}
-		}
-		return false;
 	}
 }
