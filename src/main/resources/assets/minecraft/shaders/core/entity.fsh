@@ -67,50 +67,41 @@ float vlownSnowNoise(ivec2 p, int size, uint salt) {
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// Smooth value noise over the texture, about three texels per cell, so snow gathers in clumps instead of single dots.
-float vlownSnowClump(ivec2 texel, uint salt) {
-    vec2 p = vec2(texel) / 3.0;
-    ivec2 i = ivec2(floor(p));
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(vlownSnowHash(i, salt), vlownSnowHash(i + ivec2(1, 0), salt), f.x),
-               mix(vlownSnowHash(i + ivec2(0, 1), salt), vlownSnowHash(i + ivec2(1, 1), salt), f.x), f.y);
-}
-
-// Snow and frost on an entity, one texel of its texture at a time. Caps lie on the faces that look up, boots climb
-// from the ground with a ragged edge, and each clump has a darker rim, so it reads as a layer with some thickness.
+// Snow on an entity, one texel of its texture at a time. Like a frozen mob: solid caps on top, clumps on the sides,
+// ragged boots, a darker rim around every clump and frost on the skin next to it.
 vec3 vlownEntitySnow(vec3 rgb) {
     ivec2 texel = ivec2(floor(texCoord0 * vec2(textureSize(Sampler0, 0))));
-    float up = smoothstep(0.1, 0.8, vlownGeo.y);
-    // Height above the ground in steps of one texel (1/16 block), so the edge follows the pixel grid.
-    float h = floor((vlownGeo.x - vlownSnow.z) * 16.0) / 16.0;
-    float noise = vlownSnowClump(texel, 1u) * 0.85 + vlownSnowHash(texel, 2u) * 0.15;
+    float up = smoothstep(-0.2, 0.9, vlownGeo.y);
+    float clump = vlownSnowNoise(texel, 3, 1u) * 0.8 + vlownSnowHash(texel, 2u) * 0.2;
 
-    // How far above the threshold a texel is: positive is snow, the size says how deep inside the clump it lies.
-    float cap = vlownSnow.y * mix(0.34, 1.05, up) - noise;
-    float reach = 0.08 + 0.45 * vlownSnow.x + (vlownSnowClump(texel, 3u) - 0.5) * 0.22;
-    float boots = vlownSnow.x > 0.0 ? (reach - h) * 2.5 * min(1.0, vlownSnow.x * 2.0) : -1.0;
-    float depth = max(cap, boots);
+    // How far inside the snow this texel is; above 0 it is covered.
+    float body = vlownSnow.y > 0.0 ? vlownSnow.y * mix(0.36, 1.0, up * up) - clump : -1.0;
+    float feet = -1.0;
+    if (vlownSnow.x > 0.0) {
+        // Height above the ground in steps of one texel (1/16 block), so the edge follows the pixel grid.
+        float h = floor((vlownGeo.x - vlownSnow.z) * 16.0) / 16.0;
+        float reach = (0.10 + 0.34 * vlownSnow.x) * min(1.0, vlownSnow.x * 4.0);
+        feet = (reach + (clump - 0.5) * 0.3 - h) * 3.0;
+    }
+    float depth = max(body, feet);
+
     if (depth <= 0.0) {
-        // Frost on the skin around the clumps: a cold blue-green cast that keeps the texture.
-        float frost = clamp(1.0 + depth * 5.0, 0.0, 1.0) * max(vlownSnow.x, vlownSnow.y);
-        float light = dot(rgb, vec3(0.3, 0.6, 0.1));
-        return mix(rgb, light * vec3(0.72, 1.05, 1.15) + vec3(0.04, 0.07, 0.09), 0.55 * frost);
+        // Frost creeping out from the edge of a clump.
+        return depth > -0.14 ? mix(rgb, rgb * vec3(0.75, 0.95, 1.0) + vec3(0.10, 0.17, 0.19), 0.6) : rgb;
     }
 
-    // Four tones, shadows leaning blue-green and highlights nearly white. The dither only softens the tone borders.
-    float tone = min(depth * 7.0, 2.0) + up + (vlownSnowClump(texel, 4u) - 0.5) * 1.2;
-    tone += (float((texel.x + texel.y * 2) & 3) / 4.0 - 0.375) * 0.3;
-    if (tone < 0.8) {
-        return vec3(0.51, 0.67, 0.72);
+    // Ramp from a cool blue shadow to a slightly warm highlight; no pure white.
+    vec3 ramp[5] = vec3[5](vec3(0.47, 0.64, 0.71), vec3(0.62, 0.77, 0.82), vec3(0.75, 0.87, 0.89),
+            vec3(0.86, 0.94, 0.94), vec3(0.95, 0.98, 0.96));
+    float tone = 1.2 + 1.5 * up + 1.6 * (vlownSnowNoise(texel, 2, 3u) - 0.4);
+    // The rim of a clump is darker, which gives the snow some thickness.
+    if (depth < 0.08) {
+        tone -= 1.4;
     }
-    if (tone < 1.6) {
-        return vec3(0.68, 0.81, 0.85);
-    }
-    if (tone < 2.5) {
-        return vec3(0.83, 0.91, 0.93);
-    }
-    return vec3(0.94, 0.98, 0.98);
+    // Dither only where two tones meet.
+    float dither = ((texel.x + texel.y) & 1) == 0 ? 0.35 : 0.65;
+    int index = clamp(int(floor(tone + dither)), 0, 4);
+    return ramp[index];
 }
 
 vec4 calculateFinalColor(vec4 color) {
